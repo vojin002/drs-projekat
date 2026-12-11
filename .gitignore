@@ -1,0 +1,43 @@
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+vendor/
+venv/
+.venv/
+
+# Build Outputs & Caches
+dist/
+build/
+out/
+target/
+__pycache__/
+*.py[cod]
+*.class
+*.jar
+*.war
+.cache/
+
+# Logs & Temporary Files
+logs/
+*.log
+*.tmp
+*.swp
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.iml
+
+# MySQL Workbench
+*.mwb.bak
