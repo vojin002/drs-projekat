@@ -8,3 +8,5 @@ from .pripada_lokaciji import PripadaLokaciji
 from .pracenje import Pracenje
 from .ocena import Ocena
 from .omiljena import Omiljena
+from .dnevnik_ulova import DnevnikUlova
+from .komentar import Komentar
