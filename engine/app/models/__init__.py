@@ -5,3 +5,6 @@ from .riba import Riba
 from .lokacija import Lokacija
 from .dodatno_oznacava import DodatnoOznacava
 from .pripada_lokaciji import PripadaLokaciji
+from .pracenje import Pracenje
+from .ocena import Ocena
+from .omiljena import Omiljena
