@@ -1,8 +1,8 @@
-from sqlalchemy import Integer, String, DateTime, func, Enum as SAEnum
+from sqlalchemy import Integer, String, DateTime, Date, func, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from app.extensions import db
 from app.models.enums import Uloga, Pol
-from datetime import datetime
+from datetime import datetime, date
 from typing import Optional
 
 
@@ -22,6 +22,7 @@ class Korisnik(db.Model):
     ime: Mapped[str] = mapped_column(String(45), nullable=False)
     prezime: Mapped[str] = mapped_column(String(45), nullable=False)
     email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    datum_rodjenja: Mapped[date] = mapped_column(Date, nullable=False)
     lozinka: Mapped[str] = mapped_column(String(500), nullable=False)
     pol: Mapped[Pol] = mapped_column(
         SAEnum(
