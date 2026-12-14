@@ -1,0 +1,2 @@
+# Shell skripte moraju imati LF, inače ih Linux kontejneri (npr. MySQL init) ne izvršavaju.
+*.sh text eol=lf

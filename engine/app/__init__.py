@@ -1,13 +1,32 @@
-from flask import Flask    
-from .config import Config
-from .extensions import db, migrate
-from . import models
+from flask import Flask
 
-def create_app():
+from .config import Config
+from .extensions import cors, db, jwt, migrate, redis_klijent
+from . import models  # noqa: F401  (registruje modele za migracije)
+
+
+def create_app(config_class=Config):
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config_class)
+
+    nedostaju = [k for k in config_class.OBAVEZNE if not app.config.get(k)]
+    if nedostaju:
+        raise ValueError(f"Nedostaju podešavanja u .env: {', '.join(nedostaju)}")
 
     db.init_app(app)
     migrate.init_app(app, db)
+    jwt.init_app(app)
+    redis_klijent.init_app(app)
+    cors.init_app(app, resources={r'/api/*': {'origins': [app.config['CLIENT_URL']]}})
+
+    from .greske import registruj_handlere
+    from .auth.services.tokeni import registruj_jwt_callbackove
+    from .auth import auth_bp
+    from .health import health_bp
+
+    registruj_handlere(app)
+    registruj_jwt_callbackove(jwt)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(health_bp)
 
     return app

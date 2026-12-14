@@ -10,8 +10,15 @@ flask-migrate = "*"
 pymysql = "*"
 cryptography = "*"
 python-dotenv = "*"
+flask-jwt-extended = "*"
+redis = "*"
+flask-cors = "*"
+bcrypt = "*"
+marshmallow = "*"
 
 [dev-packages]
+pytest = "*"
+fakeredis = "*"
 
 [requires]
 python_version = "3.14"
