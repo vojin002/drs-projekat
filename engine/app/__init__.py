@@ -24,11 +24,13 @@ def create_app(config_class=Config):
     from .auth import auth_bp
     from .health import health_bp
     from .lokacije import lokacije_bp
+    from .sifarnici import sifarnici_bp
 
     registruj_handlere(app)
     registruj_jwt_callbackove(jwt)
     app.register_blueprint(auth_bp)
     app.register_blueprint(health_bp)
     app.register_blueprint(lokacije_bp)
+    app.register_blueprint(sifarnici_bp)
 
     return app
