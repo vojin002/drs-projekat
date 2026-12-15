@@ -1,5 +1,5 @@
 """Validacija podataka o ribolovnoj lokaciji."""
-from marshmallow import Schema, fields, pre_load, validate
+from marshmallow import Schema, ValidationError, fields, pre_load, validate
 
 from app.models.enums import DobaDana, PreporucenaSezona, TezinaRibolova, TipVode
 
@@ -48,6 +48,31 @@ def _izbor(enum):
     )
 
 
+def _bez_duplikata(lista):
+    if len(set(lista)) != len(lista):
+        raise ValidationError('Isti izbor je naveden više puta.')
+
+
+def _lista_id(obavezna):
+    """Lista id-jeva iz šifarnika (npr. ribe: [1, 4]). Da li id-jevi postoje, proverava server u bazi."""
+    pravila = [validate.Length(max=50, error='Najviše 50 izbora.'), _bez_duplikata]
+    if obavezna:
+        pravila.insert(0, validate.Length(min=1, error='Izaberite bar jednu stavku.'))
+    jedan_id = fields.Integer(
+        strict=True,
+        validate=validate.Range(min=1, error='Neispravan id.'),
+        error_messages={'invalid': 'Id mora biti ceo broj.', 'null': 'Id mora biti ceo broj.'},
+    )
+    # Neobavezna lista (oznake): kada je nema, podrazumeva se prazna lista.
+    podrazumevano = {'required': True} if obavezna else {'load_default': list}
+    return fields.List(
+        jedan_id,
+        validate=pravila,
+        error_messages={**OBAVEZNO, 'invalid': 'Mora biti lista.'},
+        **podrazumevano,
+    )
+
+
 class LokacijaSema(Schema):
     error_messages = {'unknown': 'Nepoznato polje.', 'type': 'Neispravan format podataka.'}
 
@@ -62,6 +87,8 @@ class LokacijaSema(Schema):
     broj_ribolovaca = _ceo_broj(100)
     oprema_i_mamci = _tekst(5000)
     koraci_tehnika = _tekst(5000, obavezno=False)
+    ribe = _lista_id(obavezna=True)
+    oznake = _lista_id(obavezna=False)
 
     @pre_load
     def skrati_razmake(self, podaci, **kwargs):

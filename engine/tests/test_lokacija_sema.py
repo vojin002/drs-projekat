@@ -67,6 +67,27 @@ def test_koraci_nisu_obavezni():
     LokacijaSema().load(ispravni_podaci(koraci_tehnika=None))
 
 
+def test_oznake_podrazumevano_prazna_lista():
+    assert LokacijaSema().load(ispravni_podaci())['oznake'] == []
+
+
+def test_ribe_su_obavezne():
+    podaci = ispravni_podaci()
+    del podaci['ribe']
+
+    assert greske_za(podaci)['ribe'] == ['Polje je obavezno.']
+
+
+@pytest.mark.parametrize('polje', ['ribe', 'oznake'])
+@pytest.mark.parametrize('vrednost', ['Som', [1, 1], ['a'], [1.5], [0], [-3], [None], list(range(1, 52))])
+def test_neispravna_lista_id(polje, vrednost):
+    assert polje in greske_za(ispravni_podaci(**{polje: vrednost}))
+
+
+def test_ribe_ne_mogu_biti_prazna_lista():
+    assert 'ribe' in greske_za(ispravni_podaci(ribe=[]))
+
+
 def test_klijent_ne_moze_da_zada_autora():
     greske = greske_za(ispravni_podaci(id_korisnika_objave=99))
 
