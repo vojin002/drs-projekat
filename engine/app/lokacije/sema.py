@@ -69,3 +69,21 @@ class LokacijaSema(Schema):
         if not isinstance(podaci, dict):
             return podaci  # marshmallow sam prijavljuje neispravan format
         return {k: v.strip() if isinstance(v, str) else v for k, v in podaci.items()}
+
+
+class LokacijaIzlazSema(Schema):
+    """Šta se vraća klijentu. Koordinate idu kao brojevi, a ne kao tekst."""
+    id = fields.Integer()
+    naziv = fields.String()
+    geo_sirina = fields.Float()
+    geo_duzina = fields.Float()
+    tip_vode = fields.Enum(TipVode, by_value=True)
+    preporucena_sezona = fields.Enum(PreporucenaSezona, by_value=True)
+    doba_dana = fields.Enum(DobaDana, by_value=True)
+    tezina_ribolova = fields.Enum(TezinaRibolova, by_value=True)
+    preporuceno_trajanje_izleta_u_satima = fields.Integer()
+    broj_ribolovaca = fields.Integer()
+    oprema_i_mamci = fields.String()
+    koraci_tehnika = fields.String()
+    datum_objavljivanja = fields.DateTime()
+    id_korisnika_objave = fields.Integer()

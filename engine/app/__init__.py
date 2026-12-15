@@ -23,10 +23,12 @@ def create_app(config_class=Config):
     from .auth.services.tokeni import registruj_jwt_callbackove
     from .auth import auth_bp
     from .health import health_bp
+    from .lokacije import lokacije_bp
 
     registruj_handlere(app)
     registruj_jwt_callbackove(jwt)
     app.register_blueprint(auth_bp)
     app.register_blueprint(health_bp)
+    app.register_blueprint(lokacije_bp)
 
     return app
