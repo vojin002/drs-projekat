@@ -2,6 +2,7 @@
 from marshmallow import ValidationError
 
 from app.extensions import db
+from app.greske import ApiGreska
 from app.models import DodatnoOznacava, Lokacija, Oznaka, PripadaLokaciji, Riba
 from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import LokacijaIzlazSema
@@ -23,6 +24,14 @@ def _proveri_ribe_i_oznake(ribe, oznake):
             greske[polje] = f'Ne postoje: {", ".join(map(str, nepostojeci))}.'
     if greske:
         raise ValidationError(greske)
+
+
+def nadji_lokaciju(id_lokacije):
+    """Vraća lokaciju ili 404 ako ne postoji."""
+    lokacija = db.session.get(Lokacija, id_lokacije)
+    if lokacija is None:
+        raise ApiGreska('Lokacija nije pronađena.', 404)
+    return lokacija
 
 
 def napravi_lokaciju(podaci, autor):

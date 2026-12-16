@@ -1,11 +1,11 @@
 from flask import jsonify, request
-from flask_jwt_extended import current_user
+from flask_jwt_extended import current_user, jwt_required
 
 from app.auth.dekoratori import uloga_potrebna
 from app.models.enums import Uloga
 from . import lokacije_bp
 from .sema import LokacijaSema
-from .services.lokacija import detalji_lokacije, napravi_lokaciju
+from .services.lokacija import detalji_lokacije, nadji_lokaciju, napravi_lokaciju
 
 
 @lokacije_bp.post('')
@@ -19,3 +19,10 @@ def dodaj_lokaciju():
     lokacija = napravi_lokaciju(podaci, current_user)
 
     return jsonify(detalji_lokacije(lokacija)), 201
+
+
+@lokacije_bp.get('/<int:id_lokacije>')
+@jwt_required()
+def prikazi_lokaciju(id_lokacije):
+    """Detalji jedne lokacije. Dostupno svakom prijavljenom korisniku."""
+    return jsonify(detalji_lokacije(nadji_lokaciju(id_lokacije)))
