@@ -5,7 +5,14 @@ from app.auth.dekoratori import uloga_potrebna
 from app.models.enums import Uloga
 from . import lokacije_bp
 from .sema import LokacijaSema, StranicenjeSema
-from .services.lokacija import detalji_lokacije, lista_lokacija, nadji_lokaciju, napravi_lokaciju
+from .services.lokacija import (
+    detalji_lokacije,
+    izmeni_lokaciju,
+    lista_lokacija,
+    nadji_lokaciju,
+    napravi_lokaciju,
+    proveri_vlasnika,
+)
 
 
 @lokacije_bp.post('')
@@ -34,3 +41,15 @@ def prikazi_listu():
 def prikazi_lokaciju(id_lokacije):
     """Detalji jedne lokacije. Dostupno svakom prijavljenom korisniku."""
     return jsonify(detalji_lokacije(nadji_lokaciju(id_lokacije)))
+
+
+@lokacije_bp.put('/<int:id_lokacije>')
+@uloga_potrebna(Uloga.AUTOR)
+def izmeni(id_lokacije):
+    """Autor menja svoju lokaciju. Šalju se svi podaci, kao pri dodavanju."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    # Prvo vlasništvo, pa validacija: tuđu lokaciju ne menja ni ispravan zahtev.
+    proveri_vlasnika(lokacija, current_user)
+    podaci = LokacijaSema().load(request.get_json())
+
+    return jsonify(detalji_lokacije(izmeni_lokaciju(lokacija, podaci)))

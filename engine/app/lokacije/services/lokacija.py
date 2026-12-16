@@ -57,11 +57,39 @@ def napravi_lokaciju(podaci, autor):
     lokacija = Lokacija(**podaci, id_korisnika_objave=autor.id)
     db.session.add(lokacija)
     db.session.flush()  # baza dodeljuje id, a ništa još nije trajno snimljeno
+    _dodaj_veze(lokacija.id, ribe, oznake)
 
+    db.session.commit()
+    return lokacija
+
+
+def _dodaj_veze(id_lokacije, ribe, oznake):
+    """Dodaje redove u vezne tabele. Commit radi pozivalac."""
     for id_ribe in ribe:
-        db.session.add(PripadaLokaciji(id_ribe=id_ribe, id_lokacije=lokacija.id))
+        db.session.add(PripadaLokaciji(id_ribe=id_ribe, id_lokacije=id_lokacije))
     for id_oznake in oznake:
-        db.session.add(DodatnoOznacava(id_oznake=id_oznake, id_lokacije=lokacija.id))
+        db.session.add(DodatnoOznacava(id_oznake=id_oznake, id_lokacije=id_lokacije))
+
+
+def proveri_vlasnika(lokacija, korisnik):
+    """Lokaciju sme da menja i briše samo autor koji ju je objavio (ni admin)."""
+    if lokacija.id_korisnika_objave != korisnik.id:
+        raise ApiGreska('Samo autor lokacije može da je menja.', 403)
+
+
+def izmeni_lokaciju(lokacija, podaci):
+    """Zamenjuje sve podatke lokacije, uključujući ribe i oznake."""
+    ribe = podaci.pop('ribe')
+    oznake = podaci.pop('oznake')
+    _proveri_ribe_i_oznake(ribe, oznake)
+
+    for polje, vrednost in podaci.items():
+        setattr(lokacija, polje, vrednost)
+
+    # Stare veze se brišu i upisuju nove; sve u istom commit-u.
+    for vezna_tabela in (PripadaLokaciji, DodatnoOznacava):
+        db.session.execute(db.delete(vezna_tabela).where(vezna_tabela.id_lokacije == lokacija.id))
+    _dodaj_veze(lokacija.id, ribe, oznake)
 
     db.session.commit()
     return lokacija

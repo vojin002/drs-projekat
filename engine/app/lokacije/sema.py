@@ -11,11 +11,12 @@ def _tekst(najvise, obavezno=True):
     pravila = [validate.Length(max=najvise, error=f'Najviše {najvise} znakova.')]
     if obavezno:
         pravila.insert(0, validate.Length(min=1, error='Polje je obavezno.'))
+    # Neobavezno polje koje nije poslato postaje None, pa ga PUT briše.
+    podrazumevano = {'required': True} if obavezno else {'load_default': None, 'allow_none': True}
     return fields.String(
-        required=obavezno,
-        allow_none=not obavezno,
         validate=pravila,
         error_messages={**OBAVEZNO, 'invalid': 'Mora biti tekst.'},
+        **podrazumevano,
     )
 
 
