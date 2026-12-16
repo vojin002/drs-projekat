@@ -79,6 +79,31 @@ class RegistracijaSchema(Schema):
             raise ValidationError('Datum rođenja mora biti u prošlosti.')
 
 
+class PrijavaSchema(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    email = fields.Email(
+        required=True,
+        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Neispravan format emaila.'},
+    )
+    # Bez pravila o dužini: pogrešna lozinka bilo koje dužine je promašaj (401), ne greška validacije.
+    lozinka = fields.String(
+        required=True,
+        validate=validate.Length(min=1, error=PRAZNO),
+        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Mora biti tekst.'},
+    )
+
+    @pre_load
+    def ocisti(self, podaci, **kwargs):
+        if not isinstance(podaci, dict):
+            raise ValidationError('Telo zahteva mora biti JSON objekat.')
+        podaci = dict(podaci)
+        if isinstance(podaci.get('email'), str):
+            podaci['email'] = podaci['email'].strip().lower()
+        return podaci
+
+
 class KorisnikSchema(Schema):
     id = fields.Integer()
     ime = fields.String()
