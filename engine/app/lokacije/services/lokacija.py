@@ -34,6 +34,20 @@ def nadji_lokaciju(id_lokacije):
     return lokacija
 
 
+def lista_lokacija(stranica, po_stranici):
+    """Jedna stranica lokacija, od najnovije. Bez riba i oznaka (one su u detaljima)."""
+    upit = db.select(Lokacija).order_by(Lokacija.datum_objavljivanja.desc(), Lokacija.id.desc())
+    # error_out=False: stranica posle poslednje je prazna lista, a ne greška
+    rezultat = db.paginate(upit, page=stranica, per_page=po_stranici, error_out=False)
+    return {
+        'lokacije': LokacijaIzlazSema(many=True).dump(rezultat.items),
+        'stranica': stranica,
+        'po_stranici': po_stranici,
+        'ukupno': rezultat.total,
+        'broj_stranica': rezultat.pages,
+    }
+
+
 def napravi_lokaciju(podaci, autor):
     """Snima lokaciju i njene ribe i oznake. Ili se snimi sve, ili ništa."""
     ribe = podaci.pop('ribe')

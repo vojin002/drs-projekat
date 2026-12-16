@@ -98,6 +98,22 @@ class LokacijaSema(Schema):
         return {k: v.strip() if isinstance(v, str) else v for k, v in podaci.items()}
 
 
+def _parametar(podrazumevano, najvise):
+    """Broj iz adrese (?stranica=2). Nije strict, jer iz adrese sve stiže kao tekst."""
+    return fields.Integer(
+        load_default=podrazumevano,
+        validate=validate.Range(min=1, max=najvise, error=f'Mora biti od 1 do {najvise}.'),
+        error_messages={'invalid': 'Mora biti ceo broj.'},
+    )
+
+
+class StranicenjeSema(Schema):
+    error_messages = {'unknown': 'Nepoznat parametar.'}
+
+    stranica = _parametar(1, 1_000_000)
+    po_stranici = _parametar(20, 100)
+
+
 class LokacijaIzlazSema(Schema):
     """Šta se vraća klijentu. Koordinate idu kao brojevi, a ne kao tekst."""
     id = fields.Integer()

@@ -4,8 +4,8 @@ from flask_jwt_extended import current_user, jwt_required
 from app.auth.dekoratori import uloga_potrebna
 from app.models.enums import Uloga
 from . import lokacije_bp
-from .sema import LokacijaSema
-from .services.lokacija import detalji_lokacije, nadji_lokaciju, napravi_lokaciju
+from .sema import LokacijaSema, StranicenjeSema
+from .services.lokacija import detalji_lokacije, lista_lokacija, nadji_lokaciju, napravi_lokaciju
 
 
 @lokacije_bp.post('')
@@ -19,6 +19,14 @@ def dodaj_lokaciju():
     lokacija = napravi_lokaciju(podaci, current_user)
 
     return jsonify(detalji_lokacije(lokacija)), 201
+
+
+@lokacije_bp.get('')
+@jwt_required()
+def prikazi_listu():
+    """Lista lokacija po stranicama: ?stranica=1&po_stranici=20"""
+    parametri = StranicenjeSema().load(request.args.to_dict())
+    return jsonify(lista_lokacija(**parametri))
 
 
 @lokacije_bp.get('/<int:id_lokacije>')
