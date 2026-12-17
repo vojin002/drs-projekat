@@ -20,22 +20,14 @@ def _tekst(maks):
     )
 
 
-class RegistracijaSchema(Schema):
+class ProfilSchema(Schema):
+    """Lični podaci korisnika: zajednička pravila za registraciju i izmenu profila."""
+
     class Meta:
-        unknown = EXCLUDE  # npr. "uloga" od klijenta se ignoriše
+        unknown = EXCLUDE  # npr. "uloga", "email" ili "lozinka" pri izmeni profila se ignorišu
 
     ime = _tekst(45)
     prezime = _tekst(45)
-    email = fields.Email(
-        required=True,
-        validate=validate.Length(max=100, error='Najviše 100 znakova.'),
-        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Neispravan format emaila.'},
-    )
-    lozinka = fields.String(
-        required=True,
-        validate=validate.Length(min=8, error='Lozinka mora imati najmanje 8 znakova.'),
-        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Mora biti tekst.'},
-    )
     datum_rodjenja = fields.Date(
         required=True,
         error_messages={
@@ -68,15 +60,28 @@ class RegistracijaSchema(Schema):
             podaci['email'] = podaci['email'].lower()
         return podaci
 
-    @validates('lozinka')
-    def lozinka_nije_preduga(self, vrednost, **kwargs):
-        if len(vrednost.encode('utf-8')) > MAKS_BAJTOVA_LOZINKE:
-            raise ValidationError(f'Lozinka sme imati najviše {MAKS_BAJTOVA_LOZINKE} bajta.')
-
     @validates('datum_rodjenja')
     def datum_u_proslosti(self, vrednost, **kwargs):
         if vrednost >= date.today():
             raise ValidationError('Datum rođenja mora biti u prošlosti.')
+
+
+class RegistracijaSchema(ProfilSchema):
+    email = fields.Email(
+        required=True,
+        validate=validate.Length(max=100, error='Najviše 100 znakova.'),
+        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Neispravan format emaila.'},
+    )
+    lozinka = fields.String(
+        required=True,
+        validate=validate.Length(min=8, error='Lozinka mora imati najmanje 8 znakova.'),
+        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Mora biti tekst.'},
+    )
+
+    @validates('lozinka')
+    def lozinka_nije_preduga(self, vrednost, **kwargs):
+        if len(vrednost.encode('utf-8')) > MAKS_BAJTOVA_LOZINKE:
+            raise ValidationError(f'Lozinka sme imati najviše {MAKS_BAJTOVA_LOZINKE} bajta.')
 
 
 class PrijavaSchema(Schema):
