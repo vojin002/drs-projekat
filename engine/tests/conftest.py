@@ -21,6 +21,7 @@ from app.config import TestConfig
 from app.extensions import db, redis_klijent
 from app.models import Korisnik
 from app.models.enums import Pol, Uloga
+from app.slike.servis import fajl_iz_zahteva, sacuvaj_sliku
 
 MIGRACIJE = str(Path(__file__).resolve().parent.parent / 'migrations')
 LOZINKA = 'tajna-lozinka-123'
@@ -58,6 +59,10 @@ def _pomocne_rute():
     def autor_ili_admin():
         return jsonify({'ok': True})
 
+    @bp.post('/slika')
+    def otpremi_sliku():
+        return jsonify({'putanja': sacuvaj_sliku(fajl_iz_zahteva())}), 201
+
     return bp
 
 
@@ -78,6 +83,16 @@ def lazni_redis(app):
     redis_klijent.klijent = fakeredis.FakeRedis(decode_responses=True)
     yield redis_klijent.klijent
     redis_klijent.klijent = pravi
+
+
+@pytest.fixture(autouse=True)
+def upload_folder(app, tmp_path):
+    """Svaki test ima svoj privremeni folder za slike; engine/uploads se ne dira."""
+    staro = app.config['UPLOAD_FOLDER']
+    folder = tmp_path / 'uploads'
+    app.config['UPLOAD_FOLDER'] = str(folder)
+    yield folder
+    app.config['UPLOAD_FOLDER'] = staro
 
 
 @pytest.fixture(autouse=True)

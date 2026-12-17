@@ -1,5 +1,6 @@
 import os
 from datetime import timedelta
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -16,6 +17,10 @@ class Config:
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
 
     CLIENT_URL = os.environ.get('CLIENT_URL')
+
+    # Slike: folder na disku i gornja granica za ceo zahtev (slika sme 5 MB, ostatak je za multipart).
+    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER') or str(Path(__file__).resolve().parent.parent / 'uploads')
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
 
     # Ove promenljive moraju postojati u .env, inače aplikacija ne kreće.
     OBAVEZNE = ('SQLALCHEMY_DATABASE_URI', 'REDIS_URL', 'JWT_SECRET_KEY', 'CLIENT_URL')

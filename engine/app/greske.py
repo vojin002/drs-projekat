@@ -14,6 +14,7 @@ PORUKE = {
     404: 'Resurs nije pronađen.',
     405: 'Metoda nije dozvoljena.',
     409: 'Konflikt.',
+    413: 'Zahtev je prevelik.',
     415: 'Telo zahteva mora biti JSON.',
     429: 'Previše zahteva.',
     500: 'Greška na serveru.',

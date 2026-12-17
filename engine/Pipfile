@@ -15,6 +15,7 @@ redis = "*"
 flask-cors = "*"
 bcrypt = "*"
 marshmallow = "*"
+pillow = "*"
 
 [dev-packages]
 pytest = "*"

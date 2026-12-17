@@ -25,6 +25,7 @@ def create_app(config_class=Config):
     from .health import health_bp
     from .lokacije import lokacije_bp
     from .sifarnici import sifarnici_bp
+    from .slike import slike_bp
     from .seed import seed
 
     registruj_handlere(app)
@@ -33,6 +34,7 @@ def create_app(config_class=Config):
     app.register_blueprint(health_bp)
     app.register_blueprint(lokacije_bp)
     app.register_blueprint(sifarnici_bp)
+    app.register_blueprint(slike_bp)
     app.cli.add_command(seed)
 
     return app

@@ -42,3 +42,6 @@ desktop.ini
 # MySQL Workbench
 *.mwb.bak
 docs/specifikacija.pdf
+
+# Slike koje korisnici otpreme (engine)
+engine/uploads/
