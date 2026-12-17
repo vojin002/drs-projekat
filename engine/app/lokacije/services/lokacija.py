@@ -74,7 +74,14 @@ def _dodaj_veze(id_lokacije, ribe, oznake):
 def proveri_vlasnika(lokacija, korisnik):
     """Lokaciju sme da menja i briše samo autor koji ju je objavio (ni admin)."""
     if lokacija.id_korisnika_objave != korisnik.id:
-        raise ApiGreska('Samo autor lokacije može da je menja.', 403)
+        raise ApiGreska('Samo autor lokacije može da je menja ili obriše.', 403)
+
+
+def obrisi_lokaciju(lokacija):
+    """Briše lokaciju. Baza sama briše sve vezano za nju (ON DELETE CASCADE):
+    ribe i oznake lokacije, ocene, omiljene, praćenja, komentare i ulove."""
+    db.session.delete(lokacija)
+    db.session.commit()
 
 
 def izmeni_lokaciju(lokacija, podaci):

@@ -11,6 +11,7 @@ from .services.lokacija import (
     lista_lokacija,
     nadji_lokaciju,
     napravi_lokaciju,
+    obrisi_lokaciju,
     proveri_vlasnika,
 )
 
@@ -53,3 +54,14 @@ def izmeni(id_lokacije):
     podaci = LokacijaSema().load(request.get_json())
 
     return jsonify(detalji_lokacije(izmeni_lokaciju(lokacija, podaci)))
+
+
+@lokacije_bp.delete('/<int:id_lokacije>')
+@uloga_potrebna(Uloga.AUTOR)
+def obrisi(id_lokacije):
+    """Autor briše svoju lokaciju."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    proveri_vlasnika(lokacija, current_user)
+    obrisi_lokaciju(lokacija)
+
+    return '', 204  # uspešno, bez sadržaja
