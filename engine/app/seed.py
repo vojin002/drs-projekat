@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 import click
@@ -7,10 +7,12 @@ from flask.cli import with_appcontext
 from .auth.services.lozinka import hesiraj_lozinku
 from .extensions import db
 from .models import (
-    DodatnoOznacava, Korisnik, Lokacija, Oznaka, PripadaLokaciji, Riba,
+    DnevnikUlova, DodatnoOznacava, Komentar, Korisnik, Lokacija, Ocena,
+    Omiljena, Oznaka, Pracenje, PripadaLokaciji, Riba, ZahtevZaUlogu,
 )
 from .models.enums import (
     DobaDana, Pol, PreporucenaSezona, TezinaRibolova, TipVode, Uloga,
+    ZahtevStatus,
 )
 
 
@@ -167,6 +169,84 @@ LOKACIJE = [
     },
 ]
 
+# Odluku donosi ovaj admin.
+ADMIN_EMAIL = 'admin@primer.rs'
+
+# (email, status, razlog odbijanja, datum slanja, datum odluke)
+ZAHTEVI = [
+    ('marko@primer.rs', ZahtevStatus.ODOBREN, None,
+     datetime(2026, 11, 2, 10, 0), datetime(2026, 11, 3, 9, 30)),
+    ('luka@primer.rs', ZahtevStatus.ODBIJEN, 'Profil nije dovoljno popunjen.',
+     datetime(2026, 11, 20, 18, 15), datetime(2026, 11, 21, 8, 45)),
+    ('petar@primer.rs', ZahtevStatus.NA_CEKANJU, None,
+     datetime(2026, 12, 14, 12, 0), None),
+    ('sara@primer.rs', ZahtevStatus.NA_CEKANJU, None,
+     datetime(2026, 12, 16, 20, 30), None),
+]
+
+# Kraci nazivi lokacija, da liste ispod budu citljivije.
+DUNAV = 'Dunav kod Banatske Palanke'
+TISA = 'Tisa kod Sente'
+SREBRNO = 'Srebrno jezero'
+BELA_CRKVA = 'Belocrkvanska jezera'
+KANAL = 'Kanal DTD kod Vrbasa'
+DRINA = 'Drina kod Ljubovije'
+VLASINA = 'Vlasinsko jezero'
+SAVA = 'Sava kod Šapca'
+
+# (email, lokacija, ocena). Proseci po autorima su namerno razliciti,
+# da izvestaj "top 5 autora" ima jasan redosled.
+OCENE = [
+    ('petar@primer.rs', DUNAV, 5), ('sara@primer.rs', DUNAV, 5), ('luka@primer.rs', DUNAV, 5),
+    ('petar@primer.rs', TISA, 5), ('maja@primer.rs', TISA, 5),
+    ('sara@primer.rs', SREBRNO, 5), ('maja@primer.rs', SREBRNO, 4),
+    ('petar@primer.rs', BELA_CRKVA, 4), ('luka@primer.rs', BELA_CRKVA, 4),
+    ('sara@primer.rs', KANAL, 4), ('maja@primer.rs', KANAL, 3),
+    ('luka@primer.rs', DRINA, 3), ('petar@primer.rs', DRINA, 3),
+    ('maja@primer.rs', VLASINA, 3), ('sara@primer.rs', VLASINA, 2),
+    ('luka@primer.rs', SAVA, 2), ('petar@primer.rs', SAVA, 3),
+]
+
+# (email, lokacija). Razlicit broj po lokaciji, za listu popularnih.
+OMILJENE = [
+    ('petar@primer.rs', DUNAV), ('sara@primer.rs', DUNAV),
+    ('luka@primer.rs', DUNAV), ('maja@primer.rs', DUNAV),
+    ('petar@primer.rs', SREBRNO), ('sara@primer.rs', SREBRNO), ('maja@primer.rs', SREBRNO),
+    ('luka@primer.rs', TISA), ('petar@primer.rs', TISA),
+    ('sara@primer.rs', BELA_CRKVA),
+]
+
+# (email, lokacija) - ko prati lokaciju i dobija obavestenje o novom ulovu
+PRACENJA = [
+    ('petar@primer.rs', DUNAV), ('sara@primer.rs', DUNAV),
+    ('maja@primer.rs', SREBRNO), ('luka@primer.rs', TISA),
+]
+
+# (email, lokacija, naslov, tekst)
+KOMENTARI = [
+    ('petar@primer.rs', DUNAV, 'Odlično mesto', 'Som je radio celo veče.'),
+    ('sara@primer.rs', DUNAV, 'Lak pristup', 'Ima gde da se parkira uz obalu.'),
+    ('maja@primer.rs', SREBRNO, 'Za porodicu', 'Deci je bilo zanimljivo, obala je uređena.'),
+    ('luka@primer.rs', TISA, 'Jaka struja', 'Ponesite teža olova.'),
+    ('petar@primer.rs', SAVA, 'Slab dan', 'Bez ijednog udarca do ponoći.'),
+]
+
+# (email, lokacija, riba, tezina u kg, duzina u cm, datum ulova)
+ULOVI = [
+    ('petar@primer.rs', DUNAV, 'Som', '18.50', '132.00', datetime(2026, 7, 12, 22, 10)),
+    ('sara@primer.rs', DUNAV, 'Šaran', '7.20', '68.00', datetime(2026, 8, 3, 6, 45)),
+    ('marko@primer.rs', DUNAV, 'Smuđ', '3.10', '61.00', datetime(2026, 9, 15, 7, 20)),
+    ('maja@primer.rs', SREBRNO, 'Šaran', '5.40', '62.00', datetime(2026, 6, 20, 5, 50)),
+    ('petar@primer.rs', SREBRNO, 'Babuška', '0.90', '31.00', datetime(2026, 6, 21, 9, 0)),
+    ('luka@primer.rs', BELA_CRKVA, 'Šaran', '9.80', '76.00', datetime(2026, 5, 9, 14, 30)),
+    ('sara@primer.rs', BELA_CRKVA, 'Linjak', '1.60', '42.00', datetime(2026, 5, 10, 11, 15)),
+    ('maja@primer.rs', BELA_CRKVA, 'Šaran', '4.30', '55.00', datetime(2026, 5, 24, 8, 5)),
+    ('luka@primer.rs', TISA, 'Štuka', '6.70', '94.00', datetime(2026, 10, 4, 17, 40)),
+    ('petar@primer.rs', KANAL, 'Karaš', '0.60', '27.00', datetime(2026, 4, 18, 7, 0)),
+    ('sara@primer.rs', DRINA, 'Klen', '1.90', '45.00', datetime(2026, 8, 22, 19, 25)),
+    ('maja@primer.rs', VLASINA, 'Štuka', '4.80', '83.00', datetime(2026, 10, 17, 12, 0)),
+]
+
 
 def dodaj_stavke(Model, vrste):
     """Add initial data to the database."""
@@ -233,6 +313,74 @@ def dodaj_lokacije():
             db.session.add(DodatnoOznacava(id_oznake=id_oznake, id_lokacije=lokacija.id))
 
 
+def dodaj_zahteve():
+    """Dodaje zahteve za ulogu autora (provera po korisniku)."""
+
+    upit = db.select(Korisnik.id).where(Korisnik.email == ADMIN_EMAIL)
+    id_admina = db.session.scalars(upit).one()
+
+    for email, status, razlog, poslat, odlucen in ZAHTEVI:
+        upit = db.select(Korisnik.id).where(Korisnik.email == email)
+        id_korisnika = db.session.scalars(upit).one()
+
+        upit = db.select(ZahtevZaUlogu).where(ZahtevZaUlogu.id_korisnika == id_korisnika)
+        if db.session.scalars(upit).first() is not None:
+            continue
+
+        zahtev = ZahtevZaUlogu(
+            id_korisnika=id_korisnika,
+            zahtev_status=status,
+            razlog_odbijanja=razlog,
+            datum_slanja=poslat,
+            datum_odluke=odlucen,
+            # zahtev na cekanju jos nema admina
+            id_admina=None if status is ZahtevStatus.NA_CEKANJU else id_admina,
+        )
+        db.session.add(zahtev)
+
+
+def postoji(Model, **uslovi):
+    """Da li u tabeli vec postoji red sa ovim vrednostima."""
+    upit = db.select(Model).filter_by(**uslovi)
+    return db.session.scalars(upit).first() is not None
+
+
+def dodaj_aktivnosti():
+    """Dodaje ocene, omiljene, pracenja, komentare i ulove."""
+
+    # Recnici za brzo nalazenje id-jeva, npr. korisnici['petar@primer.rs']
+    korisnici = dict(db.session.execute(db.select(Korisnik.email, Korisnik.id)).all())
+    lokacije = dict(db.session.execute(db.select(Lokacija.naziv, Lokacija.id)).all())
+    ribe = dict(db.session.execute(db.select(Riba.vrsta, Riba.id)).all())
+
+    for email, naziv, vrednost in OCENE:
+        veza = {'id_korisnika': korisnici[email], 'id_lokacije': lokacije[naziv]}
+        if not postoji(Ocena, **veza):
+            db.session.add(Ocena(vrednost=vrednost, **veza))
+
+    for Model, parovi in ((Omiljena, OMILJENE), (Pracenje, PRACENJA)):
+        for email, naziv in parovi:
+            veza = {'id_korisnika': korisnici[email], 'id_lokacije': lokacije[naziv]}
+            if not postoji(Model, **veza):
+                db.session.add(Model(**veza))
+
+    for email, naziv, naslov, tekst in KOMENTARI:
+        veza = {'id_korisnika': korisnici[email], 'id_lokacije': lokacije[naziv]}
+        if not postoji(Komentar, naslov=naslov, **veza):
+            db.session.add(Komentar(naslov=naslov, tekst=tekst, **veza))
+
+    for email, naziv, vrsta, tezina, duzina, datum in ULOVI:
+        veza = {'id_korisnika': korisnici[email], 'id_lokacije': lokacije[naziv]}
+        if not postoji(DnevnikUlova, datum_ulova=datum, **veza):
+            db.session.add(DnevnikUlova(
+                id_ribe=ribe[vrsta],
+                tezina=Decimal(tezina),
+                duzina=Decimal(duzina),
+                datum_ulova=datum,
+                **veza,
+            ))
+
+
 @click.command('seed')
 @with_appcontext
 def seed():
@@ -243,5 +391,8 @@ def seed():
     dodaj_stavke(Oznaka, OZNAKE)
     dodaj_korisnike()
     dodaj_lokacije()
+    dodaj_zahteve()
+    dodaj_aktivnosti()
     db.session.commit()
+    click.echo('Gotovo.')
 
