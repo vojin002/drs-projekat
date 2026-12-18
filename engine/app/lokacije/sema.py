@@ -129,5 +129,6 @@ class LokacijaIzlazSema(Schema):
     broj_ribolovaca = fields.Integer()
     oprema_i_mamci = fields.String()
     koraci_tehnika = fields.String()
+    slika_lokacije_url = fields.String()
     datum_objavljivanja = fields.DateTime()
     id_korisnika_objave = fields.Integer()

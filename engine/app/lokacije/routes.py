@@ -3,6 +3,7 @@ from flask_jwt_extended import current_user, jwt_required
 
 from app.auth.dekoratori import uloga_potrebna
 from app.models.enums import Uloga
+from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
 from .sema import LokacijaSema, StranicenjeSema
 from .services.lokacija import (
@@ -12,7 +13,9 @@ from .services.lokacija import (
     nadji_lokaciju,
     napravi_lokaciju,
     obrisi_lokaciju,
+    postavi_sliku,
     proveri_vlasnika,
+    ukloni_sliku,
 )
 
 
@@ -65,3 +68,23 @@ def obrisi(id_lokacije):
     obrisi_lokaciju(lokacija)
 
     return '', 204  # uspešno, bez sadržaja
+
+
+@lokacije_bp.put('/<int:id_lokacije>/slika')
+@uloga_potrebna(Uloga.AUTOR)
+def promeni_sliku(id_lokacije):
+    """Autor postavlja ili zamenjuje sliku lokacije. multipart/form-data sa poljem "slika"."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    proveri_vlasnika(lokacija, current_user)
+
+    return jsonify(detalji_lokacije(postavi_sliku(lokacija, fajl_iz_zahteva())))
+
+
+@lokacije_bp.delete('/<int:id_lokacije>/slika')
+@uloga_potrebna(Uloga.AUTOR)
+def obrisi_sliku_lokacije(id_lokacije):
+    """Autor uklanja sliku lokacije."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    proveri_vlasnika(lokacija, current_user)
+
+    return jsonify(detalji_lokacije(ukloni_sliku(lokacija)))
