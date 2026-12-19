@@ -4,7 +4,7 @@ from marshmallow import ValidationError
 from app.extensions import db
 from app.greske import ApiGreska
 from app.slike.servis import obrisi_sliku, sacuvaj_sliku
-from app.models import DodatnoOznacava, Lokacija, Oznaka, PripadaLokaciji, Riba
+from app.models import DodatnoOznacava, Komentar, Lokacija, Oznaka, PripadaLokaciji, Riba
 from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import LokacijaIzlazSema
 
@@ -81,10 +81,21 @@ def proveri_vlasnika(lokacija, korisnik):
 def obrisi_lokaciju(lokacija):
     """Briše lokaciju. Baza sama briše sve vezano za nju (ON DELETE CASCADE):
     ribe i oznake lokacije, ocene, omiljene, praćenja, komentare i ulove."""
-    slika = lokacija.slika_lokacije_url
+    # Baza briše samo redove, a ne i fajlove, pa se putanje slika pamte pre brisanja.
+    slike = [lokacija.slika_lokacije_url, *_slike_komentara(lokacija.id)]
     db.session.delete(lokacija)
     db.session.commit()
-    obrisi_sliku(slika)  # tek kad je red obrisan, da fajl ne ostane bez zapisa
+    for slika in slike:
+        obrisi_sliku(slika)  # tek kad su redovi obrisani, da zapis ne ostane bez fajla
+
+
+def _slike_komentara(id_lokacije):
+    """Putanje slika ulova iz svih komentara na lokaciji."""
+    upit = db.select(Komentar.slika_ulova_url).where(
+        Komentar.id_lokacije == id_lokacije,
+        Komentar.slika_ulova_url.is_not(None),
+    )
+    return db.session.scalars(upit).all()
 
 
 def postavi_sliku(lokacija, fajl):

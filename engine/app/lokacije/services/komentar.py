@@ -1,6 +1,8 @@
 """Poslovna logika za komentare na lokaciju."""
 from app.extensions import db
+from app.greske import ApiGreska
 from app.models import Komentar, Korisnik
+from app.slike.servis import obrisi_sliku, sacuvaj_sliku
 from ..sema import AutorKomentaraSema, KomentarIzlazSema
 
 
@@ -9,6 +11,35 @@ def napravi_komentar(podaci, lokacija, korisnik):
     komentar = Komentar(**podaci, id_korisnika=korisnik.id, id_lokacije=lokacija.id)
     db.session.add(komentar)
     db.session.commit()
+    return komentar
+
+
+def nadji_komentar(lokacija, id_komentara):
+    """Vraća komentar, ili 404 ako ne postoji ili je na drugoj lokaciji."""
+    komentar = db.session.get(Komentar, id_komentara)
+    if komentar is None or komentar.id_lokacije != lokacija.id:
+        raise ApiGreska('Komentar nije pronađen.', 404)
+    return komentar
+
+
+def proveri_autora_komentara(komentar, korisnik):
+    """Sliku dodaje samo onaj ko je napisao komentar (ni admin, ni autor lokacije)."""
+    if komentar.id_korisnika != korisnik.id:
+        raise ApiGreska('Samo autor komentara može da doda sliku.', 403)
+
+
+def postavi_sliku_komentara(komentar, fajl):
+    """Čuva novu sliku, pa tek posle uspešnog commit-a briše staru sa diska."""
+    nova = sacuvaj_sliku(fajl)
+    stara = komentar.slika_ulova_url
+    komentar.slika_ulova_url = nova
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        obrisi_sliku(nova)  # da ne ostane fajl bez zapisa u bazi
+        raise
+    obrisi_sliku(stara)
     return komentar
 
 

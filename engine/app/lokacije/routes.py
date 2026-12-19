@@ -6,7 +6,14 @@ from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
 from .sema import KomentarSema, LokacijaSema, StranicenjeSema
-from .services.komentar import lista_komentara, napravi_komentar, prikaz_komentara
+from .services.komentar import (
+    lista_komentara,
+    nadji_komentar,
+    napravi_komentar,
+    postavi_sliku_komentara,
+    prikaz_komentara,
+    proveri_autora_komentara,
+)
 from .services.lokacija import (
     detalji_lokacije,
     izmeni_lokaciju,
@@ -109,3 +116,14 @@ def prikazi_komentare(id_lokacije):
     lokacija = nadji_lokaciju(id_lokacije)
     parametri = StranicenjeSema().load(request.args.to_dict())
     return jsonify(lista_komentara(lokacija, **parametri))
+
+
+@lokacije_bp.put('/<int:id_lokacije>/komentari/<int:id_komentara>/slika')
+@jwt_required()
+def promeni_sliku_komentara(id_lokacije, id_komentara):
+    """Autor komentara dodaje ili zamenjuje sliku ulova. multipart/form-data sa poljem "slika"."""
+    komentar = nadji_komentar(nadji_lokaciju(id_lokacije), id_komentara)
+    proveri_autora_komentara(komentar, current_user)
+    postavi_sliku_komentara(komentar, fajl_iz_zahteva())
+
+    return jsonify(prikaz_komentara(komentar, current_user))
