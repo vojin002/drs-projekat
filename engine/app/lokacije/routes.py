@@ -5,7 +5,8 @@ from app.auth.dekoratori import uloga_potrebna
 from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
-from .sema import LokacijaSema, StranicenjeSema
+from .sema import KomentarSema, LokacijaSema, StranicenjeSema
+from .services.komentar import napravi_komentar, prikaz_komentara
 from .services.lokacija import (
     detalji_lokacije,
     izmeni_lokaciju,
@@ -88,3 +89,14 @@ def obrisi_sliku_lokacije(id_lokacije):
     proveri_vlasnika(lokacija, current_user)
 
     return jsonify(detalji_lokacije(ukloni_sliku(lokacija)))
+
+
+@lokacije_bp.post('/<int:id_lokacije>/komentari')
+@jwt_required()
+def dodaj_komentar(id_lokacije):
+    """Svaki prijavljeni korisnik može da komentariše lokaciju."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    podaci = KomentarSema().load(request.get_json())
+    komentar = napravi_komentar(podaci, lokacija, current_user)
+
+    return jsonify(prikaz_komentara(komentar, current_user)), 201

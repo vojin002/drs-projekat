@@ -74,9 +74,19 @@ def _lista_id(obavezna):
     )
 
 
-class LokacijaSema(Schema):
+class UlaznaSema(Schema):
+    """Zajedničko za podatke koje šalje klijent."""
     error_messages = {'unknown': 'Nepoznato polje.', 'type': 'Neispravan format podataka.'}
 
+    @pre_load
+    def skrati_razmake(self, podaci, **kwargs):
+        """Uklanja razmake sa početka i kraja, da "   " ne prođe kao naziv."""
+        if not isinstance(podaci, dict):
+            return podaci  # marshmallow sam prijavljuje neispravan format
+        return {k: v.strip() if isinstance(v, str) else v for k, v in podaci.items()}
+
+
+class LokacijaSema(UlaznaSema):
     naziv = _tekst(100)
     geo_sirina = _koordinata(-90, 90)
     geo_duzina = _koordinata(-180, 180)
@@ -91,12 +101,10 @@ class LokacijaSema(Schema):
     ribe = _lista_id(obavezna=True)
     oznake = _lista_id(obavezna=False)
 
-    @pre_load
-    def skrati_razmake(self, podaci, **kwargs):
-        """Uklanja razmake sa početka i kraja, da "   " ne prođe kao naziv."""
-        if not isinstance(podaci, dict):
-            return podaci  # marshmallow sam prijavljuje neispravan format
-        return {k: v.strip() if isinstance(v, str) else v for k, v in podaci.items()}
+
+class KomentarSema(UlaznaSema):
+    naslov = _tekst(100)
+    tekst = _tekst(5000)
 
 
 def _parametar(podrazumevano, najvise):
@@ -132,3 +140,18 @@ class LokacijaIzlazSema(Schema):
     slika_lokacije_url = fields.String()
     datum_objavljivanja = fields.DateTime()
     id_korisnika_objave = fields.Integer()
+
+
+class AutorKomentaraSema(Schema):
+    """Samo javni podaci: mejl se ne šalje klijentu."""
+    id = fields.Integer()
+    ime = fields.String()
+    prezime = fields.String()
+
+
+class KomentarIzlazSema(Schema):
+    id = fields.Integer()
+    naslov = fields.String()
+    tekst = fields.String()
+    slika_ulova_url = fields.String()
+    datum = fields.DateTime()
