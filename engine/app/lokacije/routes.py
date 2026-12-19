@@ -6,7 +6,7 @@ from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
 from .sema import KomentarSema, LokacijaSema, StranicenjeSema
-from .services.komentar import napravi_komentar, prikaz_komentara
+from .services.komentar import lista_komentara, napravi_komentar, prikaz_komentara
 from .services.lokacija import (
     detalji_lokacije,
     izmeni_lokaciju,
@@ -100,3 +100,12 @@ def dodaj_komentar(id_lokacije):
     komentar = napravi_komentar(podaci, lokacija, current_user)
 
     return jsonify(prikaz_komentara(komentar, current_user)), 201
+
+
+@lokacije_bp.get('/<int:id_lokacije>/komentari')
+@jwt_required()
+def prikazi_komentare(id_lokacije):
+    """Komentari na lokaciju po stranicama: ?stranica=1&po_stranici=20"""
+    lokacija = nadji_lokaciju(id_lokacije)
+    parametri = StranicenjeSema().load(request.args.to_dict())
+    return jsonify(lista_komentara(lokacija, **parametri))
