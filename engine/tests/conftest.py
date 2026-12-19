@@ -21,6 +21,7 @@ from app.config import TestConfig
 from app.extensions import db, redis_klijent
 from app.models import Korisnik
 from app.models.enums import Pol, Uloga
+from app.mejl import posalji_mejl
 from app.slike.servis import fajl_iz_zahteva, sacuvaj_sliku
 
 MIGRACIJE = str(Path(__file__).resolve().parent.parent / 'migrations')
@@ -62,6 +63,11 @@ def _pomocne_rute():
     @bp.post('/slika')
     def otpremi_sliku():
         return jsonify({'putanja': sacuvaj_sliku(fajl_iz_zahteva())}), 201
+
+    @bp.post('/mejl')
+    def mejl():
+        predat = posalji_mejl('primalac@primer.rs', 'Naslov', 'Tekst')
+        return jsonify({'predat': predat}), 200
 
     return bp
 

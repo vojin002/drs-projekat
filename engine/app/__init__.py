@@ -28,6 +28,7 @@ def create_app(config_class=Config):
     from .slike import slike_bp
     from .korisnici import korisnici_bp
     from .seed import seed
+    from .mejl.komande import test_mejl
 
     registruj_handlere(app)
     registruj_jwt_callbackove(jwt)
@@ -38,5 +39,6 @@ def create_app(config_class=Config):
     app.register_blueprint(slike_bp)
     app.register_blueprint(korisnici_bp)
     app.cli.add_command(seed)
+    app.cli.add_command(test_mejl)
 
     return app
