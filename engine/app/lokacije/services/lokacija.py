@@ -4,10 +4,11 @@ from marshmallow import ValidationError
 from app.extensions import db
 from app.greske import ApiGreska
 from app.slike.servis import obrisi_sliku, sacuvaj_sliku
-from app.models import DodatnoOznacava, Komentar, Lokacija, Oznaka, PripadaLokaciji, Riba
+from app.models import DodatnoOznacava, Komentar, Lokacija, Omiljena, Oznaka, PripadaLokaciji, Riba
 from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import LokacijaIzlazSema
 from .ocena import prosek_ocena
+from .omiljena import broj_omiljenih
 
 
 def _nepostojeci(model, ids):
@@ -39,6 +40,21 @@ def nadji_lokaciju(id_lokacije):
 def lista_lokacija(stranica, po_stranici):
     """Jedna stranica lokacija, od najnovije. Bez riba i oznaka (one su u detaljima)."""
     upit = db.select(Lokacija).order_by(Lokacija.datum_objavljivanja.desc(), Lokacija.id.desc())
+    return _stranica_lokacija(upit, stranica, po_stranici)
+
+
+def lista_omiljenih(korisnik, stranica, po_stranici):
+    """Jedna stranica omiljenih lokacija korisnika, od poslednje dodate."""
+    upit = (
+        db.select(Lokacija)
+        .join(Omiljena, Omiljena.id_lokacije == Lokacija.id)
+        .where(Omiljena.id_korisnika == korisnik.id)
+        .order_by(Omiljena.id.desc())
+    )
+    return _stranica_lokacija(upit, stranica, po_stranici)
+
+
+def _stranica_lokacija(upit, stranica, po_stranici):
     # error_out=False: stranica posle poslednje je prazna lista, a ne greška
     rezultat = db.paginate(upit, page=stranica, per_page=po_stranici, error_out=False)
     return {
@@ -154,9 +170,10 @@ def _stavke_lokacije(model, vezna_tabela, id_u_veznoj, id_lokacije):
 
 
 def detalji_lokacije(lokacija):
-    """Lokacija zajedno sa ribama, oznakama i prosečnom ocenom, spremna za slanje klijentu."""
+    """Lokacija zajedno sa ribama, oznakama, ocenom i brojem omiljenih, spremna za slanje klijentu."""
     izlaz = LokacijaIzlazSema().dump(lokacija)
     izlaz['ribe'] = _stavke_lokacije(Riba, PripadaLokaciji, PripadaLokaciji.id_ribe, lokacija.id)
     izlaz['oznake'] = _stavke_lokacije(Oznaka, DodatnoOznacava, DodatnoOznacava.id_oznake, lokacija.id)
     izlaz.update(prosek_ocena(lokacija.id))
+    izlaz['broj_omiljenih'] = broj_omiljenih(lokacija.id)
     return izlaz

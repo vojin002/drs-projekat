@@ -18,6 +18,7 @@ from .services.lokacija import (
     detalji_lokacije,
     izmeni_lokaciju,
     lista_lokacija,
+    lista_omiljenih,
     nadji_lokaciju,
     napravi_lokaciju,
     obrisi_lokaciju,
@@ -26,6 +27,7 @@ from .services.lokacija import (
     ukloni_sliku,
 )
 from .services.ocena import oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
+from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, ukloni_iz_omiljenih
 
 
 @lokacije_bp.post('')
@@ -140,3 +142,31 @@ def oceni(id_lokacije):
     oceni_lokaciju(lokacija, current_user, ocena)
 
     return jsonify({'ocena': ocena, **prosek_ocena(lokacija.id)})
+
+
+@lokacije_bp.get('/omiljene')
+@jwt_required()
+def prikazi_omiljene():
+    """Moje omiljene lokacije po stranicama: ?stranica=1&po_stranici=20"""
+    parametri = StranicenjeSema().load(request.args.to_dict())
+    return jsonify(lista_omiljenih(current_user, **parametri))
+
+
+@lokacije_bp.put('/<int:id_lokacije>/omiljena')
+@jwt_required()
+def dodaj_omiljenu(id_lokacije):
+    """Dodaje lokaciju u moje omiljene. Telo zahteva nije potrebno."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    dodaj_u_omiljene(lokacija, current_user)
+
+    return jsonify({'omiljena': True, 'broj_omiljenih': broj_omiljenih(lokacija.id)})
+
+
+@lokacije_bp.delete('/<int:id_lokacije>/omiljena')
+@jwt_required()
+def ukloni_omiljenu(id_lokacije):
+    """Uklanja lokaciju iz mojih omiljenih."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    ukloni_iz_omiljenih(lokacija, current_user)
+
+    return jsonify({'omiljena': False, 'broj_omiljenih': broj_omiljenih(lokacija.id)})
