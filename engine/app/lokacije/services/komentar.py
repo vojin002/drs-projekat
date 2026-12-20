@@ -1,17 +1,34 @@
 """Poslovna logika za komentare na lokaciju."""
 from app.extensions import db
 from app.greske import ApiGreska
+from app.mejl import posalji_mejl
 from app.models import Komentar, Korisnik
 from app.slike.servis import obrisi_sliku, sacuvaj_sliku
 from ..sema import AutorKomentaraSema, KomentarIzlazSema
 
 
 def napravi_komentar(podaci, lokacija, korisnik):
-    """Snima komentar. Datum upisuje baza."""
+    """Snima komentar i obaveštava autora lokacije. Datum upisuje baza."""
     komentar = Komentar(**podaci, id_korisnika=korisnik.id, id_lokacije=lokacija.id)
     db.session.add(komentar)
     db.session.commit()
+    _obavesti_autora_lokacije(komentar, lokacija, korisnik)  # tek kad je komentar sigurno snimljen
     return komentar
+
+
+def _obavesti_autora_lokacije(komentar, lokacija, korisnik):
+    """Šalje mejl autoru lokacije, osim kad komentariše svoju lokaciju."""
+    if lokacija.id_korisnika_objave == korisnik.id:
+        return
+    autor = db.session.get(Korisnik, lokacija.id_korisnika_objave)
+    # posalji_mejl ne čeka slanje i ne baca grešku, pa ne može da pokvari zahtev.
+    posalji_mejl(
+        autor.email,
+        f'Novi komentar na lokaciji {lokacija.naziv}',
+        f'{korisnik.ime} {korisnik.prezime} je ostavio/la komentar na lokaciji "{lokacija.naziv}".\n\n'
+        f'Naslov: {komentar.naslov}\n\n'
+        f'{komentar.tekst}\n',
+    )
 
 
 def nadji_komentar(lokacija, id_komentara):
