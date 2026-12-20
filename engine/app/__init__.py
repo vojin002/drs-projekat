@@ -27,6 +27,7 @@ def create_app(config_class=Config):
     from .sifarnici import sifarnici_bp
     from .slike import slike_bp
     from .korisnici import korisnici_bp
+    from .zahtevi import zahtevi_bp
     from .seed import seed
     from .mejl.komande import test_mejl
 
@@ -38,6 +39,7 @@ def create_app(config_class=Config):
     app.register_blueprint(sifarnici_bp)
     app.register_blueprint(slike_bp)
     app.register_blueprint(korisnici_bp)
+    app.register_blueprint(zahtevi_bp)
     app.cli.add_command(seed)
     app.cli.add_command(test_mejl)
 
