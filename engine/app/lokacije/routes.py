@@ -5,7 +5,7 @@ from app.auth.dekoratori import uloga_potrebna
 from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
-from .sema import KomentarSema, LokacijaSema, StranicenjeSema
+from .sema import KomentarSema, LokacijaSema, OcenaSema, StranicenjeSema
 from .services.komentar import (
     lista_komentara,
     nadji_komentar,
@@ -25,6 +25,7 @@ from .services.lokacija import (
     proveri_vlasnika,
     ukloni_sliku,
 )
+from .services.ocena import oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
 
 
 @lokacije_bp.post('')
@@ -127,3 +128,15 @@ def promeni_sliku_komentara(id_lokacije, id_komentara):
     postavi_sliku_komentara(komentar, fajl_iz_zahteva())
 
     return jsonify(prikaz_komentara(komentar, current_user))
+
+
+@lokacije_bp.put('/<int:id_lokacije>/ocena')
+@jwt_required()
+def oceni(id_lokacije):
+    """Korisnik ocenjuje tuđu lokaciju od 1 do 5. Ponovno slanje menja njegovu ocenu."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    proveri_da_nije_autor(lokacija, current_user)
+    ocena = OcenaSema().load(request.get_json())['ocena']
+    oceni_lokaciju(lokacija, current_user, ocena)
+
+    return jsonify({'ocena': ocena, **prosek_ocena(lokacija.id)})

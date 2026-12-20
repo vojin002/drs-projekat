@@ -107,6 +107,10 @@ class KomentarSema(UlaznaSema):
     tekst = _tekst(5000)
 
 
+class OcenaSema(UlaznaSema):
+    ocena = _ceo_broj(5)
+
+
 def _parametar(podrazumevano, najvise):
     """Broj iz adrese (?stranica=2). Nije strict, jer iz adrese sve stiže kao tekst."""
     return fields.Integer(

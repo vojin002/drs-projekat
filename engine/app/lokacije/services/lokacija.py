@@ -7,6 +7,7 @@ from app.slike.servis import obrisi_sliku, sacuvaj_sliku
 from app.models import DodatnoOznacava, Komentar, Lokacija, Oznaka, PripadaLokaciji, Riba
 from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import LokacijaIzlazSema
+from .ocena import prosek_ocena
 
 
 def _nepostojeci(model, ids):
@@ -153,8 +154,9 @@ def _stavke_lokacije(model, vezna_tabela, id_u_veznoj, id_lokacije):
 
 
 def detalji_lokacije(lokacija):
-    """Lokacija zajedno sa ribama i oznakama, spremna za slanje klijentu."""
+    """Lokacija zajedno sa ribama, oznakama i prosečnom ocenom, spremna za slanje klijentu."""
     izlaz = LokacijaIzlazSema().dump(lokacija)
     izlaz['ribe'] = _stavke_lokacije(Riba, PripadaLokaciji, PripadaLokaciji.id_ribe, lokacija.id)
     izlaz['oznake'] = _stavke_lokacije(Oznaka, DodatnoOznacava, DodatnoOznacava.id_oznake, lokacija.id)
+    izlaz.update(prosek_ocena(lokacija.id))
     return izlaz
