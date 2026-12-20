@@ -49,3 +49,16 @@ Potrebno: Docker (sa Compose-om), Python 3.14 i pipenv. Komande rade u PowerShel
    ```
 
 Gašenje kontejnera: `docker compose down` (podaci ostaju u volume-u `mysql_data`; `docker compose down -v` ih briše).
+
+## Brisanje korisnika (admin)
+
+Admin briše nalog preko `DELETE /api/korisnici/<id>`. Brisanje je trajno i povlači sve što je vezano za korisnika:
+
+- **Brisanje autora briše i sve njegove lokacije**, a sa njima i sve ocene, omiljene, praćenja, komentare i ulove
+  drugih korisnika na tim lokacijama.
+- Brišu se i korisnikovi zahtevi za ulogu, ocene, omiljene, praćenja, komentari i ulovi na tuđim lokacijama.
+- Sa diska se brišu sve slike čiji redovi nestaju: profilna slika, slike lokacija, slike iz komentara i ulova.
+- Stari token obrisanog korisnika odmah prestaje da važi (401).
+- Admin ne može da obriše sopstveni nalog ni nalog drugog administratora.
+
+Pravila brisanja u bazi opisana su u `docs/baza/README.md`.

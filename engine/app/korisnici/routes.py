@@ -1,10 +1,14 @@
 from flask import request
 from flask_jwt_extended import current_user, jwt_required
 
+from app.auth.dekoratori import uloga_potrebna
 from app.auth.schemas import KorisnikSchema, ProfilSchema
 from app.greske import ApiGreska
+from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import korisnici_bp
+from .sema import FilterKorisnikaSema
+from .services.admin import lista_korisnika, obrisi_korisnika
 from .services.profil import izmeni_profil, postavi_sliku, ukloni_sliku
 
 korisnik_schema = KorisnikSchema()
@@ -38,3 +42,21 @@ def promeni_sliku():
 @jwt_required()
 def obrisi_sliku():
     return korisnik_schema.dump(ukloni_sliku(current_user)), 200
+
+
+# ---------- admin ----------
+
+@korisnici_bp.get('')
+@uloga_potrebna(Uloga.ADMIN)
+def lista():
+    """?uloga=ribolovac|autor|admin&pretraga=tekst&stranica=1&po_stranici=20"""
+    parametri = FilterKorisnikaSema().load(request.args.to_dict())
+    return lista_korisnika(**parametri), 200
+
+
+@korisnici_bp.delete('/<int:id_korisnika>')
+@uloga_potrebna(Uloga.ADMIN)
+def obrisi(id_korisnika):
+    """Briše nalog i sve vezano za njega (lokacije, komentare, ulove...) zajedno sa slikama."""
+    obrisi_korisnika(id_korisnika, current_user)
+    return '', 204
