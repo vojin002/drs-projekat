@@ -44,6 +44,7 @@ U `engine/.env` popuni:
   - `MAIL_USERNAME` i `MAIL_DEFAULT_SENDER`: tvoja Gmail adresa
   - `MAIL_PASSWORD`: **App Password**, ne obična lozinka naloga. Pravi se na Google nalogu: Security →
     uključi 2-Step Verification → App passwords → napravi novu lozinku i nalepi njenih 16 znakova (bez razmaka).
+- `FLASK_DEBUG`: `1` uključuje debug režim (automatsko ponovno učitavanje, detalji grešaka); podrazumevano je isključen.
 
 `engine/.env` je u `.gitignore`. Tajne nikad ne idu u repo.
 
