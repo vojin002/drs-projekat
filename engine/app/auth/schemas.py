@@ -128,6 +128,21 @@ class PromenaLozinkeSchema(Schema):
             raise ValidationError('Nova lozinka mora biti različita od stare.', 'nova_lozinka')
 
 
+class PromenaEmailaSchema(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    email = _email()
+    lozinka = _trenutna_lozinka()
+
+    @pre_load
+    def ocisti(self, podaci, **kwargs):
+        podaci = _proveri_objekat(podaci)
+        if isinstance(podaci.get('email'), str):
+            podaci['email'] = podaci['email'].strip().lower()  # isto kao pri registraciji
+        return podaci
+
+
 class PrijavaSchema(Schema):
     class Meta:
         unknown = EXCLUDE

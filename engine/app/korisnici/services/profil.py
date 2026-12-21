@@ -1,5 +1,8 @@
 import logging
 
+from sqlalchemy.exc import IntegrityError
+
+from app.auth.services.korisnici import PORUKA_EMAIL_POSTOJI, nadji_po_emailu
 from app.auth.services.lozinka import hesiraj_lozinku, proveri_lozinku
 from app.extensions import db
 from app.greske import ApiGreska
@@ -30,6 +33,24 @@ def promeni_lozinku(korisnik: Korisnik, stara: str, nova: str) -> None:
     _potvrdi_lozinku(korisnik, stara, 'stara_lozinka')
     korisnik.lozinka = hesiraj_lozinku(nova)
     db.session.commit()
+
+
+def promeni_email(korisnik: Korisnik, email: str, lozinka: str) -> Korisnik:
+    """email je već normalizovan (PromenaEmailaSchema). Token ostaje važeći jer nosi id, ne email."""
+    _potvrdi_lozinku(korisnik, lozinka, 'lozinka')
+    if email == korisnik.email:
+        raise ApiGreska('Neispravni podaci.', 400, {'email': 'Novi email je isti kao trenutni.'})
+    if nadji_po_emailu(email) is not None:
+        raise ApiGreska(PORUKA_EMAIL_POSTOJI, 409)
+
+    korisnik.email = email
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Isti email zauzet u međuvremenu (UNIQUE u bazi).
+        db.session.rollback()
+        raise ApiGreska(PORUKA_EMAIL_POSTOJI, 409)
+    return korisnik
 
 
 def postavi_sliku(korisnik: Korisnik, fajl) -> Korisnik:
