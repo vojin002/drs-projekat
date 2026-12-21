@@ -1,0 +1,6 @@
+.auth-form,
+.auth-form > label {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
