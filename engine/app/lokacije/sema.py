@@ -97,7 +97,7 @@ class LokacijaSema(UlaznaSema):
     preporuceno_trajanje_izleta_u_satima = _ceo_broj(720)
     broj_ribolovaca = _ceo_broj(100)
     oprema_i_mamci = _tekst(5000)
-    koraci_tehnika = _tekst(5000, obavezno=False)
+    koraci_tehnika = _tekst(5000)
     ribe = _lista_id(obavezna=True)
     oznake = _lista_id(obavezna=False)
 

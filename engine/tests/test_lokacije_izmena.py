@@ -53,10 +53,9 @@ def test_autor_i_datum_objavljivanja_se_ne_menjaju(client, postavka):
         assert odg.get_json()[polje] == postavka['lokacija'][polje]
 
 
-def test_izostavljena_neobavezna_polja_se_brisu(client, postavka):
+def test_izostavljene_oznake_se_brisu(client, postavka):
     odg = client.put(postavka['url'], json=ispravni_podaci(ribe=[postavka['som']]), headers=postavka['zaglavlja'])
 
-    assert odg.get_json()['koraci_tehnika'] is None
     assert odg.get_json()['oznake'] == []
 
 

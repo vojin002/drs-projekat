@@ -20,6 +20,7 @@ def ispravni_podaci(**izmene):
         'preporuceno_trajanje_izleta_u_satima': 6,
         'broj_ribolovaca': 2,
         'oprema_i_mamci': 'Feeder štap, crvi',
+        'koraci_tehnika': 'Zabaciti uz ivicu struje i čekati.',
         'ribe': [1],
     }
     podaci.update(izmene)

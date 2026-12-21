@@ -63,8 +63,19 @@ def test_nepostojeci_tip_vode():
     assert greske['tip_vode'][0].startswith('Dozvoljene vrednosti: reka')
 
 
-def test_koraci_nisu_obavezni():
-    LokacijaSema().load(ispravni_podaci(koraci_tehnika=None))
+@pytest.mark.parametrize('vrednost', [None, '', '   '])
+def test_koraci_su_obavezni(vrednost):
+    assert greske_za(ispravni_podaci(koraci_tehnika=vrednost))['koraci_tehnika'] == ['Polje je obavezno.']
+
+
+def test_koraci_ne_smeju_da_nedostaju():
+    podaci = ispravni_podaci()
+    del podaci['koraci_tehnika']
+    assert greske_za(podaci)['koraci_tehnika'] == ['Polje je obavezno.']
+
+
+def test_predugacki_koraci():
+    assert 'koraci_tehnika' in greske_za(ispravni_podaci(koraci_tehnika='a' * 5001))
 
 
 def test_oznake_podrazumevano_prazna_lista():
