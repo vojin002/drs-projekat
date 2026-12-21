@@ -1,6 +1,8 @@
 import logging
 
+from app.auth.services.lozinka import hesiraj_lozinku, proveri_lozinku
 from app.extensions import db
+from app.greske import ApiGreska
 from app.models import Korisnik
 from app.slike.servis import obrisi_sliku, sacuvaj_sliku
 
@@ -15,6 +17,19 @@ def izmeni_profil(korisnik: Korisnik, podaci: dict) -> Korisnik:
         setattr(korisnik, polje, podaci[polje])
     db.session.commit()
     return korisnik
+
+
+def _potvrdi_lozinku(korisnik: Korisnik, lozinka: str, polje: str):
+    """Pogrešna lozinka je greška u podacima (400 sa fields), ne prijava: token ostaje važeći."""
+    if not proveri_lozinku(lozinka, korisnik.lozinka):
+        raise ApiGreska('Neispravni podaci.', 400, {polje: 'Pogrešna lozinka.'})
+
+
+def promeni_lozinku(korisnik: Korisnik, stara: str, nova: str) -> None:
+    """Trenutni token ostaje važeći; ostali tokeni se ne opozivaju."""
+    _potvrdi_lozinku(korisnik, stara, 'stara_lozinka')
+    korisnik.lozinka = hesiraj_lozinku(nova)
+    db.session.commit()
 
 
 def postavi_sliku(korisnik: Korisnik, fajl) -> Korisnik:

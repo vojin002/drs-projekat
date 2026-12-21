@@ -1,6 +1,6 @@
 from datetime import date
 
-from marshmallow import EXCLUDE, Schema, ValidationError, fields, pre_load, validate, validates
+from marshmallow import EXCLUDE, Schema, ValidationError, fields, pre_load, validate, validates, validates_schema
 
 from app.models.enums import Pol
 
@@ -66,22 +66,66 @@ class ProfilSchema(Schema):
             raise ValidationError('Datum rođenja mora biti u prošlosti.')
 
 
-class RegistracijaSchema(ProfilSchema):
-    email = fields.Email(
+def _lozinka_nije_preduga(vrednost):
+    if len(vrednost.encode('utf-8')) > MAKS_BAJTOVA_LOZINKE:
+        raise ValidationError(f'Lozinka sme imati najviše {MAKS_BAJTOVA_LOZINKE} bajta.')
+
+
+def _nova_lozinka():
+    """Pravila za lozinku koja se postavlja (registracija i promena lozinke)."""
+    return fields.String(
+        required=True,
+        validate=[
+            validate.Length(min=8, error='Lozinka mora imati najmanje 8 znakova.'),
+            _lozinka_nije_preduga,
+        ],
+        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Mora biti tekst.'},
+    )
+
+
+def _trenutna_lozinka():
+    """Lozinka za potvrdu: bez pravila o dužini, pogrešna lozinka nije greška formata."""
+    return fields.String(
+        required=True,
+        validate=validate.Length(min=1, error=PRAZNO),
+        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Mora biti tekst.'},
+    )
+
+
+def _email():
+    return fields.Email(
         required=True,
         validate=validate.Length(max=100, error='Najviše 100 znakova.'),
         error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Neispravan format emaila.'},
     )
-    lozinka = fields.String(
-        required=True,
-        validate=validate.Length(min=8, error='Lozinka mora imati najmanje 8 znakova.'),
-        error_messages={'required': OBAVEZNO, 'null': OBAVEZNO, 'invalid': 'Mora biti tekst.'},
-    )
 
-    @validates('lozinka')
-    def lozinka_nije_preduga(self, vrednost, **kwargs):
-        if len(vrednost.encode('utf-8')) > MAKS_BAJTOVA_LOZINKE:
-            raise ValidationError(f'Lozinka sme imati najviše {MAKS_BAJTOVA_LOZINKE} bajta.')
+
+def _proveri_objekat(podaci):
+    if not isinstance(podaci, dict):
+        raise ValidationError('Telo zahteva mora biti JSON objekat.')
+    return dict(podaci)
+
+
+class RegistracijaSchema(ProfilSchema):
+    email = _email()
+    lozinka = _nova_lozinka()
+
+
+class PromenaLozinkeSchema(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    stara_lozinka = _trenutna_lozinka()
+    nova_lozinka = _nova_lozinka()
+
+    @pre_load
+    def ocisti(self, podaci, **kwargs):
+        return _proveri_objekat(podaci)  # lozinke se ne skraćuju
+
+    @validates_schema
+    def nova_razlicita_od_stare(self, podaci, **kwargs):
+        if podaci['stara_lozinka'] == podaci['nova_lozinka']:
+            raise ValidationError('Nova lozinka mora biti različita od stare.', 'nova_lozinka')
 
 
 class PrijavaSchema(Schema):

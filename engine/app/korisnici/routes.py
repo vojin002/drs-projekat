@@ -2,16 +2,23 @@ from flask import request
 from flask_jwt_extended import current_user, jwt_required
 
 from app.auth.dekoratori import uloga_potrebna
-from app.auth.schemas import KorisnikSchema, ProfilSchema
+from app.auth.schemas import KorisnikSchema, ProfilSchema, PromenaLozinkeSchema
 from app.greske import ApiGreska
 from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import korisnici_bp
 from .sema import FilterKorisnikaSema
 from .services.admin import lista_korisnika, obrisi_korisnika
-from .services.profil import izmeni_profil, postavi_sliku, ukloni_sliku
+from .services.profil import izmeni_profil, postavi_sliku, promeni_lozinku, ukloni_sliku
 
 korisnik_schema = KorisnikSchema()
+
+
+def _json_telo():
+    telo = request.get_json(silent=True)
+    if telo is None:
+        raise ApiGreska('Telo zahteva mora biti JSON.', 400)
+    return telo
 
 
 @korisnici_bp.get('/profil')
@@ -24,11 +31,17 @@ def prikazi_profil():
 @jwt_required()
 def izmeni():
     """Šalju se svi podaci profila, kao pri registraciji (bez emaila i lozinke)."""
-    telo = request.get_json(silent=True)
-    if telo is None:
-        raise ApiGreska('Telo zahteva mora biti JSON.', 400)
-    podaci = ProfilSchema().load(telo)
+    podaci = ProfilSchema().load(_json_telo())
     return korisnik_schema.dump(izmeni_profil(current_user, podaci)), 200
+
+
+@korisnici_bp.put('/profil/lozinka')
+@jwt_required()
+def izmeni_lozinku():
+    """{"stara_lozinka", "nova_lozinka"}; nova lozinka ima ista pravila kao pri registraciji."""
+    podaci = PromenaLozinkeSchema().load(_json_telo())
+    promeni_lozinku(current_user, podaci['stara_lozinka'], podaci['nova_lozinka'])
+    return {'poruka': 'Lozinka je promenjena.'}, 200
 
 
 @korisnici_bp.put('/profil/slika')
