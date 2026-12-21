@@ -147,5 +147,6 @@ def test_telo_nije_json_uopste(client, napravi_korisnika, token_za):
 
     odg = client.post(URL, data='ovo nije json', headers=zaglavlje(token_za(autor)))
 
-    assert odg.status_code == 415
+    assert odg.status_code == 400
+    assert odg.get_json() == {'error': 'Telo zahteva mora biti JSON.'}
     assert broj_lokacija() == 0

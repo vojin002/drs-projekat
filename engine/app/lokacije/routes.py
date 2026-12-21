@@ -2,6 +2,7 @@ from flask import jsonify, request
 from flask_jwt_extended import current_user, jwt_required
 
 from app.auth.dekoratori import uloga_potrebna
+from app.greske import ApiGreska
 from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
@@ -30,12 +31,20 @@ from .services.ocena import moja_ocena, oceni_lokaciju, prosek_ocena, proveri_da
 from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
 
+def _json_telo():
+    """Telo zahteva kao JSON. Ako nije JSON: 400, isto kao u ostalim modulima."""
+    telo = request.get_json(silent=True)
+    if telo is None:
+        raise ApiGreska('Telo zahteva mora biti JSON.', 400)
+    return telo
+
+
 @lokacije_bp.post('')
 @uloga_potrebna(Uloga.AUTOR)
 def dodaj_lokaciju():
     """Autor objavljuje novu lokaciju."""
     # Neispravni podaci bacaju ValidationError, koji greske.py pretvara u 400.
-    podaci = LokacijaSema().load(request.get_json())
+    podaci = LokacijaSema().load(_json_telo())
 
     # Autor se uzima iz tokena, nikad iz zahteva.
     lokacija = napravi_lokaciju(podaci, current_user)
@@ -65,7 +74,7 @@ def izmeni(id_lokacije):
     lokacija = nadji_lokaciju(id_lokacije)
     # Prvo vlasništvo, pa validacija: tuđu lokaciju ne menja ni ispravan zahtev.
     proveri_vlasnika(lokacija, current_user)
-    podaci = LokacijaSema().load(request.get_json())
+    podaci = LokacijaSema().load(_json_telo())
 
     return jsonify(detalji_lokacije(izmeni_lokaciju(lokacija, podaci)))
 
@@ -106,7 +115,7 @@ def obrisi_sliku_lokacije(id_lokacije):
 def dodaj_komentar(id_lokacije):
     """Svaki prijavljeni korisnik može da komentariše lokaciju."""
     lokacija = nadji_lokaciju(id_lokacije)
-    podaci = KomentarSema().load(request.get_json())
+    podaci = KomentarSema().load(_json_telo())
     komentar = napravi_komentar(podaci, lokacija, current_user)
 
     return jsonify(prikaz_komentara(komentar, current_user)), 201
@@ -138,7 +147,7 @@ def oceni(id_lokacije):
     """Korisnik ocenjuje tuđu lokaciju od 1 do 5. Ponovno slanje menja njegovu ocenu."""
     lokacija = nadji_lokaciju(id_lokacije)
     proveri_da_nije_autor(lokacija, current_user)
-    ocena = OcenaSema().load(request.get_json())['ocena']
+    ocena = OcenaSema().load(_json_telo())['ocena']
     oceni_lokaciju(lokacija, current_user, ocena)
 
     return jsonify({'ocena': ocena, **prosek_ocena(lokacija.id)})
