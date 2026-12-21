@@ -16,10 +16,13 @@ flask-cors = "*"
 bcrypt = "*"
 marshmallow = "*"
 pillow = "*"
+flask-socketio = "*"
+simple-websocket = "*"
 
 [dev-packages]
 pytest = "*"
 fakeredis = "*"
+python-socketio = {extras = ["client"], version = "*"}
 
 [requires]
 python_version = "3.14"

@@ -2,6 +2,7 @@ from flask import request
 from flask_jwt_extended import current_user, get_jwt, jwt_required
 
 from app.greske import ApiGreska
+from app.socket.obavestenja import prekini_veze_tokena
 from . import auth_bp
 from .schemas import KorisnikSchema, PrijavaSchema, RegistracijaSchema
 from .services.korisnici import autentifikuj, registruj_korisnika
@@ -37,7 +38,9 @@ def prijava():
 @auth_bp.post('/odjava')
 @jwt_required()
 def odjava():
-    opozovi_token(get_jwt())
+    podaci = get_jwt()
+    opozovi_token(podaci)
+    prekini_veze_tokena(podaci['jti'])  # WebSocket otvoren ovim tokenom se zatvara
     return {'poruka': 'Uspešno ste se odjavili.'}, 200
 
 

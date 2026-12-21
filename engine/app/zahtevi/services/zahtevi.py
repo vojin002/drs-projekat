@@ -1,4 +1,6 @@
 """Zahtevi za ulogu autora: podnošenje, pregled i odluka admina."""
+import logging
+
 from sqlalchemy import func, select
 
 from app.extensions import db
@@ -6,7 +8,10 @@ from app.greske import ApiGreska
 from app.mejl import posalji_mejl
 from app.models import Korisnik, ZahtevZaUlogu
 from app.models.enums import Uloga, ZahtevStatus
+from app.socket.obavestenja import obavesti_admine, obavesti_korisnika
 from ..sema import ZahtevIzlazSema
+
+log = logging.getLogger(__name__)
 
 POTPIS = '\n\nPozdrav,\nTim platforme za razmenu ribolovnih lokacija'
 
@@ -43,6 +48,29 @@ def _zabelezi_odluku(zahtev, admin, status, razlog=None):
     zahtev.datum_odluke = func.now()
 
 
+def _obavesti_o_novom(zahtev):
+    """Adminima stiže zahtev u istom obliku kao u admin listi."""
+    try:
+        podaci = u_izlaz([zahtev])[0]
+    except Exception:
+        log.exception('Obaveštenje o zahtevu %s nije pripremljeno.', zahtev.id)
+        return
+    obavesti_admine('zahtev:novi', podaci)
+
+
+def _obavesti_o_odluci(zahtev):
+    """Admini skidaju zahtev sa liste na čekanju; korisnik dobija ishod."""
+    try:
+        status = zahtev.zahtev_status.value
+        podaci_korisniku = {'id': zahtev.id, 'status': status, 'razlog_odbijanja': zahtev.razlog_odbijanja}
+        id_korisnika = zahtev.id_korisnika
+    except Exception:
+        log.exception('Obaveštenje o odluci za zahtev %s nije pripremljeno.', zahtev.id)
+        return
+    obavesti_admine('zahtev:resen', {'id': zahtev.id, 'status': status})
+    obavesti_korisnika(id_korisnika, 'zahtev:moj_resen', podaci_korisniku)
+
+
 def u_izlaz(zahtevi):
     """Zahtevi sa podacima o korisniku i adminu; korisnici se čitaju jednim upitom."""
     zahtevi = list(zahtevi)
@@ -67,10 +95,7 @@ def u_izlaz(zahtevi):
 # ---------- korisnik ----------
 
 def podnesi_zahtev(korisnik):
-    """JEDINO mesto gde se pravi zahtev za ulogu autora.
-
-    Ovde (posle commita) ide i real-time obaveštenje adminima (WebSocket).
-    """
+    """JEDINO mesto gde se pravi zahtev za ulogu autora; posle commita obaveštava admine."""
     korisnik = _zakljucan_korisnik(korisnik.id)
     if korisnik.uloga == Uloga.AUTOR:
         raise ApiGreska('Već imate ulogu autora.', 409)
@@ -88,7 +113,7 @@ def podnesi_zahtev(korisnik):
     db.session.add(zahtev)
     db.session.commit()
 
-    # TODO (sledeći zadatak): obavesti admine u realnom vremenu, npr. obavesti_admine(zahtev)
+    _obavesti_o_novom(zahtev)
     return zahtev
 
 
@@ -141,6 +166,7 @@ def odobri_zahtev(id_zahteva, admin):
         'vaš zahtev za ulogu autora je odobren. Od sada možete da objavljujete '
         'ribolovne lokacije na platformi.' + POTPIS,
     )
+    _obavesti_o_odluci(zahtev)
     return zahtev
 
 
@@ -159,4 +185,5 @@ def odbij_zahtev(id_zahteva, admin, razlog):
         f'Razlog: {razlog}\n\n'
         'Novi zahtev možete da pošaljete kada ispunite navedene uslove.' + POTPIS,
     )
+    _obavesti_o_odluci(zahtev)
     return zahtev

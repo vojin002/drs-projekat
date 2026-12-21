@@ -1,7 +1,7 @@
 from flask import Flask
 
 from .config import Config
-from .extensions import cors, db, jwt, migrate, redis_klijent
+from .extensions import cors, db, jwt, migrate, redis_klijent, socketio
 from . import models  # noqa: F401  (registruje modele za migracije)
 
 
@@ -18,6 +18,8 @@ def create_app(config_class=Config):
     jwt.init_app(app)
     redis_klijent.init_app(app)
     cors.init_app(app, resources={r'/api/*': {'origins': [app.config['CLIENT_URL']]}})
+    # WebSocket: threading + simple-websocket (radi sa "flask run"); CORS samo za klijenta.
+    socketio.init_app(app, async_mode='threading', cors_allowed_origins=[app.config['CLIENT_URL']])
 
     from .greske import registruj_handlere
     from .auth.services.tokeni import registruj_jwt_callbackove
@@ -29,6 +31,7 @@ def create_app(config_class=Config):
     from .korisnici import korisnici_bp
     from .zahtevi import zahtevi_bp
     from .seed import seed
+    from .socket import veza  # noqa: F401  (registruje socket događaje)
     from .mejl.komande import test_mejl
 
     registruj_handlere(app)

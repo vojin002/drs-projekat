@@ -7,6 +7,7 @@ from app.greske import ApiGreska
 from app.models import DnevnikUlova, Komentar, Korisnik, Lokacija
 from app.models.enums import Uloga
 from app.slike.servis import obrisi_sliku
+from app.socket.obavestenja import prekini_veze_korisnika
 
 
 def lista_korisnika(stranica, po_stranici, uloga=None, pretraga=None):
@@ -79,3 +80,4 @@ def obrisi_korisnika(id_korisnika, admin):
     # Fajlovi tek posle uspešnog commita: ako brisanje u bazi padne, slike ostaju uz svoje redove.
     for slika in slike:
         obrisi_sliku(slika)
+    prekini_veze_korisnika(id_korisnika)  # otvoren WebSocket obrisanog korisnika se zatvara
