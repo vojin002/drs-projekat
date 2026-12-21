@@ -26,3 +26,9 @@ def ukloni_iz_omiljenih(lokacija, korisnik):
 def broj_omiljenih(id_lokacije):
     """Koliko korisnika ima ovu lokaciju u omiljenim."""
     return db.session.scalar(db.select(db.func.count()).where(Omiljena.id_lokacije == id_lokacije))
+
+
+def je_omiljena(lokacija, korisnik):
+    """Da li je lokacija u omiljenim ovog korisnika."""
+    upit = db.select(Omiljena.id).where(Omiljena.id_lokacije == lokacija.id, Omiljena.id_korisnika == korisnik.id)
+    return db.session.scalar(upit) is not None

@@ -26,8 +26,8 @@ from .services.lokacija import (
     proveri_vlasnika,
     ukloni_sliku,
 )
-from .services.ocena import oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
-from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, ukloni_iz_omiljenih
+from .services.ocena import moja_ocena, oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
+from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
 
 @lokacije_bp.post('')
@@ -170,3 +170,15 @@ def ukloni_omiljenu(id_lokacije):
     ukloni_iz_omiljenih(lokacija, current_user)
 
     return jsonify({'omiljena': False, 'broj_omiljenih': broj_omiljenih(lokacija.id)})
+
+
+@lokacije_bp.get('/<int:id_lokacije>/moje')
+@jwt_required()
+def moje_za_lokaciju(id_lokacije):
+    """Šta je prijavljeni korisnik uradio sa lokacijom: njegova ocena i da li mu je omiljena.
+    Odvojeno od detalja, da detalji budu isti za sve korisnike."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    return jsonify({
+        'ocena': moja_ocena(lokacija, current_user),
+        'omiljena': je_omiljena(lokacija, current_user),
+    })

@@ -34,3 +34,9 @@ def prosek_ocena(id_lokacije):
         'prosecna_ocena': None if prosek is None else round(float(prosek), 2),
         'broj_ocena': broj,
     }
+
+
+def moja_ocena(lokacija, korisnik):
+    """Ocena koju je korisnik dao lokaciji, ili None."""
+    upit = db.select(Ocena.vrednost).where(Ocena.id_lokacije == lokacija.id, Ocena.id_korisnika == korisnik.id)
+    return db.session.scalar(upit)
