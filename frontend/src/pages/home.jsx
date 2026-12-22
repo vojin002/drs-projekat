@@ -5,6 +5,7 @@ export default function HomePage() {
         if (!user) return;
         event.preventDefault();
         sessionStorage.removeItem('user');
+        sessionStorage.removeItem('access_token');
         window.location.reload();
     }
 
