@@ -17,7 +17,8 @@ pipenv run flask db upgrade
 pipenv run flask seed
 ```
 
-`seed` se može pokrenuti više puta: dodaje ono čega nema, a postojeće redove ne menja i ne briše.
+`seed` se može pokrenuti više puta: dodaje ono čega nema, a postojeće redove ne briše.
+Jedini izuzetak: lokaciji koja nema `koraci_tehnika` upisuje tehniku, jer je API sada traži.
 Svi test nalozi imaju lozinku `lozinka123` (admin: `admin@primer.rs`, autor: `marko@primer.rs`,
 ribolovac: `petar@primer.rs`).
 
