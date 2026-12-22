@@ -6,7 +6,7 @@ from app.greske import ApiGreska
 from app.models.enums import Uloga
 from app.slike.servis import fajl_iz_zahteva
 from . import lokacije_bp
-from .sema import KomentarSema, LokacijaSema, OcenaSema, StranicenjeSema
+from .sema import KomentarSema, LokacijaSema, OcenaSema, StranicenjeSema, UlovSema
 from .services.komentar import (
     lista_komentara,
     nadji_komentar,
@@ -28,6 +28,7 @@ from .services.lokacija import (
     ukloni_sliku,
 )
 from .services.ocena import moja_ocena, oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
+from .services.ulov import napravi_ulov, prikaz_ulova
 from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
 
@@ -191,3 +192,14 @@ def moje_za_lokaciju(id_lokacije):
         'ocena': moja_ocena(lokacija, current_user),
         'omiljena': je_omiljena(lokacija, current_user),
     })
+
+
+@lokacije_bp.post('/<int:id_lokacije>/ulovi')
+@jwt_required()
+def dodaj_ulov(id_lokacije):
+    """Svaki prijavljeni korisnik beleži svoj ulov na lokaciji."""
+    lokacija = nadji_lokaciju(id_lokacije)
+    podaci = UlovSema().load(_json_telo())
+    ulov = napravi_ulov(podaci, lokacija, current_user)
+
+    return jsonify(prikaz_ulova(ulov)), 201

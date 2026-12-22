@@ -1,5 +1,8 @@
-"""Validacija podataka o ribolovnoj lokaciji."""
-from marshmallow import Schema, ValidationError, fields, pre_load, validate
+"""Validacija podataka o ribolovnoj lokaciji i onome što je vezano za nju."""
+from datetime import datetime, timedelta
+from decimal import Decimal
+
+from marshmallow import Schema, ValidationError, fields, post_load, pre_load, validate
 
 from app.models.enums import DobaDana, PreporucenaSezona, TezinaRibolova, TipVode
 
@@ -111,6 +114,60 @@ class OcenaSema(UlaznaSema):
     ocena = _ceo_broj(5)
 
 
+NAJVISE_MERA = Decimal('999.99')  # najveća vrednost koja staje u kolonu NUMERIC(5, 2)
+NAJRANIJI_ULOV = datetime(1900, 1, 1)
+# Sat klijenta može malo da žuri, pa se ulov od "upravo sad" ne odbija.
+TOLERANCIJA_SATA = timedelta(minutes=5)
+
+
+def _mera(jedinica):
+    """Težina ili dužina: veća od 0, najviše 999.99, zaokružuje se na 2 decimale."""
+    return fields.Decimal(
+        required=True,
+        places=2,  # isto kao kolona u bazi
+        validate=validate.Range(
+            min=0, min_inclusive=False, max=NAJVISE_MERA,
+            error=f'Mora biti veće od 0 i najviše 999.99 {jedinica}.',
+        ),
+        error_messages={**OBAVEZNO, 'invalid': 'Mora biti broj.', 'special': 'Mora biti broj.'},
+    )
+
+
+def _u_lokalno_vreme(vreme):
+    """Vreme sa zonom ("...Z", "+02:00") pretvara u lokalno vreme servera, kao u bazi."""
+    return vreme.astimezone().replace(tzinfo=None) if vreme.tzinfo else vreme
+
+
+def _proveri_datum_ulova(vreme):
+    vreme = _u_lokalno_vreme(vreme)
+    if vreme > datetime.now() + TOLERANCIJA_SATA:
+        raise ValidationError('Datum ulova ne sme biti u budućnosti.')
+    if vreme < NAJRANIJI_ULOV:
+        raise ValidationError('Datum ulova ne sme biti pre 1900. godine.')
+
+
+class UlovSema(UlaznaSema):
+    """Ulov u dnevniku. Lokacija se uzima iz adrese, a korisnik iz tokena."""
+    id_ribe = fields.Integer(
+        required=True,
+        strict=True,
+        validate=validate.Range(min=1, error='Mora biti pozitivan ceo broj.'),
+        error_messages={**OBAVEZNO, 'invalid': 'Mora biti ceo broj.'},
+    )
+    tezina = _mera('kg')
+    duzina = _mera('cm')
+    datum_ulova = fields.DateTime(
+        required=True,
+        validate=_proveri_datum_ulova,
+        error_messages={**OBAVEZNO, 'invalid': 'Neispravan datum. Primer: 2026-08-03T06:45.'},
+    )
+
+    @post_load
+    def lokalno_vreme(self, podaci, **kwargs):
+        podaci['datum_ulova'] = _u_lokalno_vreme(podaci['datum_ulova'])
+        return podaci
+
+
 def _parametar(podrazumevano, najvise):
     """Broj iz adrese (?stranica=2). Nije strict, jer iz adrese sve stiže kao tekst."""
     return fields.Integer(
@@ -146,7 +203,7 @@ class LokacijaIzlazSema(Schema):
     id_korisnika_objave = fields.Integer()
 
 
-class AutorKomentaraSema(Schema):
+class JavniKorisnikSema(Schema):
     """Samo javni podaci: mejl se ne šalje klijentu."""
     id = fields.Integer()
     ime = fields.String()
@@ -159,3 +216,13 @@ class KomentarIzlazSema(Schema):
     tekst = fields.String()
     slika_ulova_url = fields.String()
     datum = fields.DateTime()
+
+
+class UlovIzlazSema(Schema):
+    """Težina i dužina idu kao brojevi, a ne kao tekst."""
+    id = fields.Integer()
+    tezina = fields.Float()
+    duzina = fields.Float()
+    datum_ulova = fields.DateTime()
+    slika_ulova_url = fields.String()
+    id_lokacije = fields.Integer()

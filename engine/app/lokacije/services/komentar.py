@@ -4,7 +4,7 @@ from app.greske import ApiGreska
 from app.mejl import posalji_mejl
 from app.models import Komentar, Korisnik
 from app.slike.servis import obrisi_sliku, sacuvaj_sliku
-from ..sema import AutorKomentaraSema, KomentarIzlazSema
+from ..sema import JavniKorisnikSema, KomentarIzlazSema
 
 
 def napravi_komentar(podaci, lokacija, korisnik):
@@ -88,5 +88,5 @@ def _korisnici_po_id(ids):
 def prikaz_komentara(komentar, korisnik):
     """Komentar zajedno sa onim ko ga je napisao, spreman za slanje klijentu."""
     izlaz = KomentarIzlazSema().dump(komentar)
-    izlaz['korisnik'] = AutorKomentaraSema().dump(korisnik)
+    izlaz['korisnik'] = JavniKorisnikSema().dump(korisnik)
     return izlaz
