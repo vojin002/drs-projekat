@@ -21,17 +21,24 @@ export default function HomePage() {
                 <a href="/admin/accounts">Upravljajte nalozima</a>
             )}
             <br />
-            <a href="/login">Ulogujte se</a>
+            {user && <a href="/locations">Pregled dostupnih lokacija</a>}
+            <br />
+            {user?.role && ['autor', 'admin'].includes(user.role) && (
+                <a href="/locations/create">Unesite novu lokaciju</a>
+            )}
+            <br />
+            {!user && <a href="/login">Ulogujte se</a>}
             <br />
             <a href="/signup">Kreirajte nalog</a>
-            <br />
-            {user && <a href="/options/">Opcije</a>}
             <br />
             {user && (
                 <a href="/" onClick={handleLogout}>
                     Izlogujte se
                 </a>
             )}
+            <br />
+            {/*user && <a href="/options/">Opcije</a>*/}
+            <br />
         </>
     );
 }
