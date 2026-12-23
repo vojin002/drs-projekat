@@ -1,0 +1,11 @@
+.auth-form,
+.auth-form > label {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.error {
+    color: darkred;
+    font-size: 0.9rem;
+}

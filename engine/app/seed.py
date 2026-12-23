@@ -58,6 +58,7 @@ LOKACIJE = [
         'broj_ribolovaca': 2,
         'preporuceno_trajanje_izleta_u_satima': 6,
         'oprema_i_mamci': 'Feeder štap, gliste i crvi',
+        'koraci_tehnika': 'Zabaci dubinski štap uz ivicu struje i sačekaj ubod uz upaljenu svetlost na vrhu štapa. Mamac menjaj na sat vremena. Za soma koristi jače predvezove.',
         'autor': 'marko@primer.rs',
         'ribe': ['Som', 'Šaran', 'Smuđ'],
         'oznake': ['noćni ribolov', 'potrebna dozvola'],
@@ -73,6 +74,7 @@ LOKACIJE = [
         'broj_ribolovaca': 2,
         'preporuceno_trajanje_izleta_u_satima': 8,
         'oprema_i_mamci': 'Spining štap, varalice',
+        'koraci_tehnika': 'Vodi varalicu polako uz obalu i oko potopljenog drveća. Smuđ najčešće udara pri samom dnu, pa pusti varalicu da potone pre vođenja.',
         'autor': 'marko@primer.rs',
         'ribe': ['Smuđ', 'Štuka'],
         'oznake': ['potrebna dozvola'],
@@ -88,6 +90,7 @@ LOKACIJE = [
         'broj_ribolovaca': 4,
         'preporuceno_trajanje_izleta_u_satima': 5,
         'oprema_i_mamci': 'Štap na plovak, kukuruz',
+        'koraci_tehnika': 'Postavi plovak tako da mamac stoji tik iznad dna. Povremeno dobaci šaku kukuruza na isto mesto. Za početnike je dovoljan jedan štap.',
         'autor': 'jelena@primer.rs',
         'ribe': ['Šaran', 'Babuška'],
         'oznake': ['pogodno za decu', 'potrebna dozvola'],
@@ -103,6 +106,7 @@ LOKACIJE = [
         'broj_ribolovaca': 3,
         'preporuceno_trajanje_izleta_u_satima': 7,
         'oprema_i_mamci': 'Feeder štap, boile',
+        'koraci_tehnika': 'Dobaci feeder sa hranjivom smešom na istu tačku više puta zaredom da se napravi mesto za hranjenje. Boile ostavi preko noći.',
         'autor': 'nikola@primer.rs',
         'ribe': ['Šaran', 'Linjak', 'Karaš'],
         'oznake': ['noćni ribolov'],
@@ -118,6 +122,7 @@ LOKACIJE = [
         'broj_ribolovaca': 2,
         'preporuceno_trajanje_izleta_u_satima': 4,
         'oprema_i_mamci': 'Štap na plovak, gliste',
+        'koraci_tehnika': 'Pecaj kratkim štapom uz trsku, na dubini od jednog do dva metra. Hrani sitno i često, a ubod prepoznaj po lakom pomeranju plovka.',
         'autor': 'milica@primer.rs',
         'ribe': ['Babuška', 'Karaš', 'Plotica'],
         'oznake': ['besplatno', 'pogodno za decu'],
@@ -133,6 +138,7 @@ LOKACIJE = [
         'broj_ribolovaca': 2,
         'preporuceno_trajanje_izleta_u_satima': 6,
         'oprema_i_mamci': 'Spining štap, male varalice',
+        'koraci_tehnika': 'Pecaj niz vodu spiningom i male varalice vodi preko brzaka. Klen je najaktivniji uveče, na mestima gde se brza voda smiruje.',
         'autor': 'stefan@primer.rs',
         'ribe': ['Klen', 'Mrena'],
         'oznake': ['potrebna dozvola'],
@@ -148,6 +154,7 @@ LOKACIJE = [
         'broj_ribolovaca': 3,
         'preporuceno_trajanje_izleta_u_satima': 8,
         'oprema_i_mamci': 'Spining štap, silikonci',
+        'koraci_tehnika': 'Šetaj uz obalu i bacaj silikonce oko trske i potopljenog rastinja. Vodi mamac sa kratkim pauzama, jer štuka često napada baš tada.',
         'autor': 'ivana@primer.rs',
         'ribe': ['Štuka', 'Klen'],
         'oznake': ['potrebna dozvola'],
@@ -163,6 +170,7 @@ LOKACIJE = [
         'broj_ribolovaca': 2,
         'preporuceno_trajanje_izleta_u_satima': 10,
         'oprema_i_mamci': 'Dubinski štap, živa riba',
+        'koraci_tehnika': 'Postavi dubinski štap sa živom ribom ili crvima na dno, izvan glavne struje. Noću koristi svetleći signalizator uboda.',
         'autor': 'ivana@primer.rs',
         'ribe': ['Som', 'Deverika'],
         'oznake': ['noćni ribolov', 'besplatno'],
@@ -287,7 +295,11 @@ def dodaj_lokacije():
 
     for stavka in LOKACIJE:
         upit = db.select(Lokacija).where(Lokacija.naziv == stavka['naziv'])
-        if db.session.scalar(upit) is not None:
+        postojeca = db.session.scalar(upit)
+        if postojeca is not None:
+            # Lokacija je napravljena pre nego sto je tehnika postala obavezna.
+            if postojeca.koraci_tehnika is None:
+                postojeca.koraci_tehnika = stavka['koraci_tehnika']
             continue
 
         podaci = dict(stavka)  # kopija, da lista LOKACIJE ostane cela
