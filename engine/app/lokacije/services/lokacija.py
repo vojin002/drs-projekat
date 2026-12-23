@@ -9,6 +9,7 @@ from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import LokacijaIzlazSema
 from .ocena import prosek_ocena
 from .omiljena import broj_omiljenih
+from .ulov import rekordni_ulov
 
 
 def _nepostojeci(model, ids):
@@ -170,10 +171,11 @@ def _stavke_lokacije(model, vezna_tabela, id_u_veznoj, id_lokacije):
 
 
 def detalji_lokacije(lokacija):
-    """Lokacija zajedno sa ribama, oznakama, ocenom i brojem omiljenih, spremna za slanje klijentu."""
+    """Lokacija zajedno sa ribama, oznakama, ocenom, brojem omiljenih i rekordnim ulovom, spremna za slanje klijentu."""
     izlaz = LokacijaIzlazSema().dump(lokacija)
     izlaz['ribe'] = _stavke_lokacije(Riba, PripadaLokaciji, PripadaLokaciji.id_ribe, lokacija.id)
     izlaz['oznake'] = _stavke_lokacije(Oznaka, DodatnoOznacava, DodatnoOznacava.id_oznake, lokacija.id)
     izlaz.update(prosek_ocena(lokacija.id))
     izlaz['broj_omiljenih'] = broj_omiljenih(lokacija.id)
+    izlaz['rekordni_ulov'] = rekordni_ulov(lokacija.id)
     return izlaz

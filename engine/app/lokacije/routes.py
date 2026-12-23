@@ -28,7 +28,7 @@ from .services.lokacija import (
     ukloni_sliku,
 )
 from .services.ocena import moja_ocena, oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
-from .services.ulov import napravi_ulov, prikaz_ulova
+from .services.ulov import lista_ulova, napravi_ulov, prikaz_ulova
 from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
 
@@ -203,3 +203,12 @@ def dodaj_ulov(id_lokacije):
     ulov = napravi_ulov(podaci, lokacija, current_user)
 
     return jsonify(prikaz_ulova(ulov)), 201
+
+
+@lokacije_bp.get('/<int:id_lokacije>/ulovi')
+@jwt_required()
+def prikazi_ulove(id_lokacije):
+    """Ulovi na lokaciji po stranicama: ?stranica=1&po_stranici=20"""
+    lokacija = nadji_lokaciju(id_lokacije)
+    parametri = StranicenjeSema().load(request.args.to_dict())
+    return jsonify(lista_ulova(lokacija, **parametri))

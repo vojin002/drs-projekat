@@ -4,6 +4,7 @@ from app.greske import ApiGreska
 from app.mejl import posalji_mejl
 from app.models import Komentar, Korisnik
 from app.slike.servis import obrisi_sliku, sacuvaj_sliku
+from .pomocno import redovi_po_id
 from ..sema import JavniKorisnikSema, KomentarIzlazSema
 
 
@@ -69,7 +70,7 @@ def lista_komentara(lokacija, stranica, po_stranici):
     )
     # error_out=False: stranica posle poslednje je prazna lista, a ne greška
     rezultat = db.paginate(upit, page=stranica, per_page=po_stranici, error_out=False)
-    korisnici = _korisnici_po_id({k.id_korisnika for k in rezultat.items})
+    korisnici = redovi_po_id(Korisnik, {k.id_korisnika for k in rezultat.items})
     return {
         'komentari': [prikaz_komentara(k, korisnici[k.id_korisnika]) for k in rezultat.items],
         'stranica': stranica,
@@ -77,12 +78,6 @@ def lista_komentara(lokacija, stranica, po_stranici):
         'ukupno': rezultat.total,
         'broj_stranica': rezultat.pages,
     }
-
-
-def _korisnici_po_id(ids):
-    """Svi potrebni korisnici jednim upitom, umesto po jedan upit za svaki komentar."""
-    korisnici = db.session.scalars(db.select(Korisnik).where(Korisnik.id.in_(ids)))
-    return {korisnik.id: korisnik for korisnik in korisnici}
 
 
 def prikaz_komentara(komentar, korisnik):
