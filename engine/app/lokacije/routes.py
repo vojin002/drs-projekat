@@ -28,7 +28,16 @@ from .services.lokacija import (
     ukloni_sliku,
 )
 from .services.ocena import moja_ocena, oceni_lokaciju, prosek_ocena, proveri_da_nije_autor
-from .services.ulov import lista_ulova, napravi_ulov, prikaz_ulova
+from .services.ulov import (
+    izmeni_ulov,
+    lista_ulova,
+    moji_ulovi,
+    nadji_ulov,
+    napravi_ulov,
+    obrisi_ulov,
+    prikaz_ulova,
+    proveri_vlasnika_ulova,
+)
 from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
 
@@ -212,3 +221,34 @@ def prikazi_ulove(id_lokacije):
     lokacija = nadji_lokaciju(id_lokacije)
     parametri = StranicenjeSema().load(request.args.to_dict())
     return jsonify(lista_ulova(lokacija, **parametri))
+
+
+@lokacije_bp.get('/moji-ulovi')
+@jwt_required()
+def prikazi_moje_ulove():
+    """Moji ulovi sa svih lokacija po stranicama: ?stranica=1&po_stranici=20"""
+    parametri = StranicenjeSema().load(request.args.to_dict())
+    return jsonify(moji_ulovi(current_user, **parametri))
+
+
+@lokacije_bp.put('/<int:id_lokacije>/ulovi/<int:id_ulova>')
+@jwt_required()
+def izmeni_moj_ulov(id_lokacije, id_ulova):
+    """Menja svoj ulov. Šalju se svi podaci, kao pri dodavanju."""
+    ulov = nadji_ulov(nadji_lokaciju(id_lokacije), id_ulova)
+    # Prvo vlasništvo, pa validacija: tuđ ulov ne menja ni ispravan zahtev.
+    proveri_vlasnika_ulova(ulov, current_user)
+    podaci = UlovSema().load(_json_telo())
+
+    return jsonify(prikaz_ulova(izmeni_ulov(ulov, podaci)))
+
+
+@lokacije_bp.delete('/<int:id_lokacije>/ulovi/<int:id_ulova>')
+@jwt_required()
+def obrisi_moj_ulov(id_lokacije, id_ulova):
+    """Briše svoj ulov."""
+    ulov = nadji_ulov(nadji_lokaciju(id_lokacije), id_ulova)
+    proveri_vlasnika_ulova(ulov, current_user)
+    obrisi_ulov(ulov)
+
+    return '', 204  # uspešno, bez sadržaja
