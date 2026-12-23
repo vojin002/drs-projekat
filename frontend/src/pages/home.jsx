@@ -17,9 +17,13 @@ export default function HomePage() {
             {!user && <p>Dobrodošli</p>}
 
             <h2>Navigacija</h2>
-            <a href="/login">Uloguj se</a>
+            {user?.role === 'admin' && (
+                <a href="/admin/accounts">Upravljajte nalozima</a>
+            )}
             <br />
-            <a href="/signup">Kreiraj nalog</a>
+            <a href="/login">Ulogujte se</a>
+            <br />
+            <a href="/signup">Kreirajte nalog</a>
             <br />
             {user && <a href="/options/">Opcije</a>}
             <br />

@@ -1,3 +1,10 @@
+import {
+    genderDTOMap,
+    genderDTOMapRev,
+    userDTOMap,
+    userDTOMapRev,
+} from './shared';
+
 /**
  * @typedef {Object} RegisterData
  * @property {string} name
@@ -17,36 +24,6 @@
  */
 
 import { engineFetch } from './fetch';
-
-/** @type {Record<keyof RegisterData, string>} */
-const userDTOMap = {
-    id: 'id',
-    name: 'ime',
-    lname: 'prezime',
-    email: 'email',
-    dob: 'datum_rodjenja',
-    gender: 'pol',
-    country: 'drzava',
-    street: 'ulica',
-    streetn: 'broj',
-    pass: 'lozinka',
-    role: 'uloga',
-    profileUrl: 'profilna_slika_url',
-};
-
-const userDTOMapRev = Object.fromEntries(
-    Object.entries(userDTOMap).map(([key, val]) => [val, key]),
-);
-
-const genderDTOMap = {
-    male: 'musko',
-    female: 'zensko',
-    other: 'nesto_drugo',
-};
-
-const genderDTOMapRev = Object.fromEntries(
-    Object.entries(genderDTOMap).map(([key, val]) => [val, key]),
-);
 
 /** @param {RegisterData} data */
 function regDataInvalid(data) {

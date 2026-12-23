@@ -1,3 +1,4 @@
+import AdminAccountsPage from './pages/admin/accounts';
 import HomePage from './pages/home';
 import LoginPage from './pages/login';
 import SignupPage from './pages/signup';
@@ -10,6 +11,7 @@ export default function App() {
                 '/': HomePage,
                 '/login/': LoginPage,
                 '/signup/': SignupPage,
+                '/admin/accounts': AdminAccountsPage,
             }}
         />
     );
