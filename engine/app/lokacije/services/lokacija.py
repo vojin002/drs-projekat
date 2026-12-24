@@ -10,6 +10,7 @@ from ..sema import LokacijaIzlazSema
 from .ocena import prosek_ocena
 from .omiljena import broj_omiljenih
 from .pomocno import postavi_sliku_na, ukloni_sliku_sa
+from .popularne import obrisi_kes_popularnih
 from .ulov import rekordni_ulov
 
 
@@ -80,6 +81,7 @@ def napravi_lokaciju(podaci, autor):
     _dodaj_veze(lokacija.id, ribe, oznake)
 
     db.session.commit()
+    obrisi_kes_popularnih()
     return lokacija
 
 
@@ -104,6 +106,7 @@ def obrisi_lokaciju(lokacija):
     slike = [lokacija.slika_lokacije_url, *_slike_na_lokaciji(lokacija.id)]
     db.session.delete(lokacija)
     db.session.commit()
+    obrisi_kes_popularnih()
     for slika in slike:
         obrisi_sliku(slika)  # tek kad su redovi obrisani, da zapis ne ostane bez fajla
 
@@ -122,12 +125,16 @@ def _slike_na_lokaciji(id_lokacije):
 
 def postavi_sliku(lokacija, fajl):
     """Postavlja ili zamenjuje sliku lokacije."""
-    return postavi_sliku_na(lokacija, 'slika_lokacije_url', fajl)
+    postavi_sliku_na(lokacija, 'slika_lokacije_url', fajl)
+    obrisi_kes_popularnih()  # lista popularnih prikazuje i sliku
+    return lokacija
 
 
 def ukloni_sliku(lokacija):
     """Bez greške i kad lokacija nema sliku."""
-    return ukloni_sliku_sa(lokacija, 'slika_lokacije_url')
+    ukloni_sliku_sa(lokacija, 'slika_lokacije_url')
+    obrisi_kes_popularnih()
+    return lokacija
 
 
 def izmeni_lokaciju(lokacija, podaci):
@@ -145,6 +152,7 @@ def izmeni_lokaciju(lokacija, podaci):
     _dodaj_veze(lokacija.id, ribe, oznake)
 
     db.session.commit()
+    obrisi_kes_popularnih()
     return lokacija
 
 

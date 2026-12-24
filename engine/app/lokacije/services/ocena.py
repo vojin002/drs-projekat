@@ -4,6 +4,7 @@ from sqlalchemy.dialects.mysql import insert
 from app.extensions import db
 from app.greske import ApiGreska
 from app.models import Ocena
+from .popularne import obrisi_kes_popularnih
 
 
 def proveri_da_nije_autor(lokacija, korisnik):
@@ -24,6 +25,7 @@ def oceni_lokaciju(lokacija, korisnik, vrednost):
         .on_duplicate_key_update(vrednost=vrednost)
     )
     db.session.commit()
+    obrisi_kes_popularnih()
 
 
 def prosek_ocena(id_lokacije):

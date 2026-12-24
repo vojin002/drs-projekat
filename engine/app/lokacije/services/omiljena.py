@@ -3,6 +3,7 @@ from sqlalchemy.dialects.mysql import insert
 
 from app.extensions import db
 from app.models import Omiljena
+from .popularne import obrisi_kes_popularnih
 
 
 def dodaj_u_omiljene(lokacija, korisnik):
@@ -13,6 +14,7 @@ def dodaj_u_omiljene(lokacija, korisnik):
         .on_duplicate_key_update(id_lokacije=lokacija.id)  # već postoji: red ostaje isti
     )
     db.session.commit()
+    obrisi_kes_popularnih()
 
 
 def ukloni_iz_omiljenih(lokacija, korisnik):
@@ -21,6 +23,7 @@ def ukloni_iz_omiljenih(lokacija, korisnik):
         db.delete(Omiljena).where(Omiljena.id_korisnika == korisnik.id, Omiljena.id_lokacije == lokacija.id)
     )
     db.session.commit()
+    obrisi_kes_popularnih()
 
 
 def broj_omiljenih(id_lokacije):

@@ -40,6 +40,7 @@ from .services.ulov import (
     proveri_vlasnika_ulova,
     ukloni_sliku_ulova,
 )
+from .services.popularne import popularne_lokacije
 from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
 
@@ -70,6 +71,13 @@ def prikazi_listu():
     """Lista lokacija po stranicama: ?stranica=1&po_stranici=20"""
     parametri = StranicenjeSema().load(request.args.to_dict())
     return jsonify(lista_lokacija(**parametri))
+
+
+@lokacije_bp.get('/popularne')
+@jwt_required()
+def prikazi_popularne():
+    """Najpopularnijih 10 lokacija (po oceni, pa po broju omiljenih). Čita se iz Redis keša."""
+    return jsonify({'lokacije': popularne_lokacije()})
 
 
 @lokacije_bp.get('/<int:id_lokacije>')
