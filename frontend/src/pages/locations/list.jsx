@@ -1,11 +1,29 @@
 import { useEffect, useState } from 'react';
-import { fetchAllLocations } from '../../lib/locations';
+import { fetchAllLocations, removeLocationById } from '../../lib/locations';
 
 export default function ListLocationsPage() {
+    const user = JSON.parse(sessionStorage.getItem('user'));
     const [locations, setLocations] = useState([]);
     useEffect(() => {
-        fetchAllLocations().then((l) => setLocations(l));
+        fetchAllLocations().then((l) => {
+            console.log(l);
+            setLocations(l);
+        });
     }, []);
+
+    async function handleRemove(location) {
+        const want = confirm(
+            `Da li ste sigurni da želite da obrišete lokaciju "${location.naziv}"?`,
+        );
+        if (!want) return;
+
+        const res = await removeLocationById(location.id);
+        alert(res.msg);
+
+        if (res.success) {
+            setLocations((old) => old.filter((l) => l.id !== location.id));
+        }
+    }
 
     return (
         <>
@@ -28,7 +46,15 @@ export default function ListLocationsPage() {
                             <td>{l.geo_duzina}</td>
                             <td>{l.oprema_i_mamci}</td>
                             <td>
-                                <a href={`/locations/${l.id}`}>Detalji</a>
+                                {user.id === l.id_korisnika_objave && (
+                                    <button>izmeni</button>
+                                )}{' '}
+                                {user.id === l.id_korisnika_objave && (
+                                    <button onClick={() => handleRemove(l)}>
+                                        obriši
+                                    </button>
+                                )}{' '}
+                                <a href={`/locations/${l.id}`}>detalji</a>
                             </td>
                         </tr>
                     ))}

@@ -21,3 +21,15 @@ export async function fetchLocationById(id) {
         return null;
     }
 }
+
+export async function removeLocationById(id) {
+    const res = await engineFetch(`api/lokacije/${id}`, {
+        method: 'DELETE',
+    });
+
+    if (!res.ok) {
+        return { success: false, msg: 'Došlo je do greške prilikom brisanja' };
+    } else {
+        return { success: true, msg: 'Uspešno ste obrisali lokaciju' };
+    }
+}
