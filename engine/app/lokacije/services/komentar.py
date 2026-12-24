@@ -3,8 +3,7 @@ from app.extensions import db
 from app.greske import ApiGreska
 from app.mejl import posalji_mejl
 from app.models import Komentar, Korisnik
-from app.slike.servis import obrisi_sliku, sacuvaj_sliku
-from .pomocno import redovi_po_id
+from .pomocno import postavi_sliku_na, redovi_po_id
 from ..sema import JavniKorisnikSema, KomentarIzlazSema
 
 
@@ -47,18 +46,8 @@ def proveri_autora_komentara(komentar, korisnik):
 
 
 def postavi_sliku_komentara(komentar, fajl):
-    """Čuva novu sliku, pa tek posle uspešnog commit-a briše staru sa diska."""
-    nova = sacuvaj_sliku(fajl)
-    stara = komentar.slika_ulova_url
-    komentar.slika_ulova_url = nova
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        obrisi_sliku(nova)  # da ne ostane fajl bez zapisa u bazi
-        raise
-    obrisi_sliku(stara)
-    return komentar
+    """Postavlja ili zamenjuje sliku ulova u komentaru."""
+    return postavi_sliku_na(komentar, 'slika_ulova_url', fajl)
 
 
 def lista_komentara(lokacija, stranica, po_stranici):

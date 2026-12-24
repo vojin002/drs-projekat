@@ -7,7 +7,7 @@ from app.models import DnevnikUlova, Korisnik, Lokacija, Riba
 from app.slike.servis import obrisi_sliku
 from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import JavniKorisnikSema, UlovIzlazSema
-from .pomocno import redovi_po_id
+from .pomocno import postavi_sliku_na, redovi_po_id, ukloni_sliku_sa
 
 
 def _proveri_ribu(id_ribe):
@@ -122,3 +122,13 @@ def obrisi_ulov(ulov):
     db.session.delete(ulov)
     db.session.commit()
     obrisi_sliku(slika)
+
+
+def postavi_sliku_ulova(ulov, fajl):
+    """Postavlja ili zamenjuje sliku ulova."""
+    return postavi_sliku_na(ulov, 'slika_ulova_url', fajl)
+
+
+def ukloni_sliku_ulova(ulov):
+    """Bez greške i kad ulov nema sliku."""
+    return ukloni_sliku_sa(ulov, 'slika_ulova_url')

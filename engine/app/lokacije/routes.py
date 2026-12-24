@@ -35,8 +35,10 @@ from .services.ulov import (
     nadji_ulov,
     napravi_ulov,
     obrisi_ulov,
+    postavi_sliku_ulova,
     prikaz_ulova,
     proveri_vlasnika_ulova,
+    ukloni_sliku_ulova,
 )
 from .services.omiljena import broj_omiljenih, dodaj_u_omiljene, je_omiljena, ukloni_iz_omiljenih
 
@@ -252,3 +254,23 @@ def obrisi_moj_ulov(id_lokacije, id_ulova):
     obrisi_ulov(ulov)
 
     return '', 204  # uspešno, bez sadržaja
+
+
+@lokacije_bp.put('/<int:id_lokacije>/ulovi/<int:id_ulova>/slika')
+@jwt_required()
+def promeni_sliku_ulova(id_lokacije, id_ulova):
+    """Postavlja ili zamenjuje sliku svog ulova. multipart/form-data sa poljem "slika"."""
+    ulov = nadji_ulov(nadji_lokaciju(id_lokacije), id_ulova)
+    proveri_vlasnika_ulova(ulov, current_user)
+
+    return jsonify(prikaz_ulova(postavi_sliku_ulova(ulov, fajl_iz_zahteva())))
+
+
+@lokacije_bp.delete('/<int:id_lokacije>/ulovi/<int:id_ulova>/slika')
+@jwt_required()
+def obrisi_sliku_ulova(id_lokacije, id_ulova):
+    """Uklanja sliku svog ulova."""
+    ulov = nadji_ulov(nadji_lokaciju(id_lokacije), id_ulova)
+    proveri_vlasnika_ulova(ulov, current_user)
+
+    return jsonify(prikaz_ulova(ukloni_sliku_ulova(ulov)))

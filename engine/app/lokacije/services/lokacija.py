@@ -3,12 +3,13 @@ from marshmallow import ValidationError
 
 from app.extensions import db
 from app.greske import ApiGreska
-from app.slike.servis import obrisi_sliku, sacuvaj_sliku
-from app.models import DodatnoOznacava, Komentar, Lokacija, Omiljena, Oznaka, PripadaLokaciji, Riba
+from app.slike.servis import obrisi_sliku
+from app.models import DnevnikUlova, DodatnoOznacava, Komentar, Lokacija, Omiljena, Oznaka, PripadaLokaciji, Riba
 from app.sifarnici.sema import StavkaSifarnikaSema
 from ..sema import LokacijaIzlazSema
 from .ocena import prosek_ocena
 from .omiljena import broj_omiljenih
+from .pomocno import postavi_sliku_na, ukloni_sliku_sa
 from .ulov import rekordni_ulov
 
 
@@ -100,45 +101,33 @@ def obrisi_lokaciju(lokacija):
     """Briše lokaciju. Baza sama briše sve vezano za nju (ON DELETE CASCADE):
     ribe i oznake lokacije, ocene, omiljene, praćenja, komentare i ulove."""
     # Baza briše samo redove, a ne i fajlove, pa se putanje slika pamte pre brisanja.
-    slike = [lokacija.slika_lokacije_url, *_slike_komentara(lokacija.id)]
+    slike = [lokacija.slika_lokacije_url, *_slike_na_lokaciji(lokacija.id)]
     db.session.delete(lokacija)
     db.session.commit()
     for slika in slike:
         obrisi_sliku(slika)  # tek kad su redovi obrisani, da zapis ne ostane bez fajla
 
 
-def _slike_komentara(id_lokacije):
-    """Putanje slika ulova iz svih komentara na lokaciji."""
-    upit = db.select(Komentar.slika_ulova_url).where(
-        Komentar.id_lokacije == id_lokacije,
-        Komentar.slika_ulova_url.is_not(None),
-    )
-    return db.session.scalars(upit).all()
+def _slike_na_lokaciji(id_lokacije):
+    """Putanje slika iz svih komentara i ulova na lokaciji."""
+    slike = []
+    for model in (Komentar, DnevnikUlova):
+        upit = db.select(model.slika_ulova_url).where(
+            model.id_lokacije == id_lokacije,
+            model.slika_ulova_url.is_not(None),
+        )
+        slike.extend(db.session.scalars(upit))
+    return slike
 
 
 def postavi_sliku(lokacija, fajl):
-    """Čuva novu sliku, pa tek posle uspešnog commit-a briše staru sa diska."""
-    nova = sacuvaj_sliku(fajl)
-    stara = lokacija.slika_lokacije_url
-    lokacija.slika_lokacije_url = nova
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        obrisi_sliku(nova)  # da ne ostane fajl bez zapisa u bazi
-        raise
-    obrisi_sliku(stara)
-    return lokacija
+    """Postavlja ili zamenjuje sliku lokacije."""
+    return postavi_sliku_na(lokacija, 'slika_lokacije_url', fajl)
 
 
 def ukloni_sliku(lokacija):
     """Bez greške i kad lokacija nema sliku."""
-    stara = lokacija.slika_lokacije_url
-    if stara is not None:
-        lokacija.slika_lokacije_url = None
-        db.session.commit()
-        obrisi_sliku(stara)
-    return lokacija
+    return ukloni_sliku_sa(lokacija, 'slika_lokacije_url')
 
 
 def izmeni_lokaciju(lokacija, podaci):
